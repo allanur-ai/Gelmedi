@@ -1,0 +1,164 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Maliýe instituty</title>
+<style>
+  :root { --bg:#f5f6f4; --card:#fff; --fg:#1c1f1d; --muted:#6a706c; --line:#dcdfdb;
+          --accent:#1f5f8b; --accent-fg:#fff; --bad:#b3261e; --bad-bg:#fde8e6; --good:#1e7a46; }
+  @media (prefers-color-scheme: dark) {
+    :root { --bg:#161817; --card:#202322; --fg:#ecefec; --muted:#9aa19c; --line:#343836;
+            --accent:#6aaede; --accent-fg:#10202c; --bad:#ff8a80; --bad-bg:#3a2321; --good:#6fd39a; }
+  }
+  * { box-sizing: border-box; }
+  body { margin:0; background:var(--bg); color:var(--fg); font:16px/1.45 system-ui,sans-serif; }
+  header { position:sticky; top:0; z-index:2; background:var(--accent); color:var(--accent-fg);
+           padding:12px 14px; display:flex; align-items:center; gap:10px; }
+  header h1 { margin:0; font-size:19px; flex:1; }
+  header button { background:transparent; color:inherit; border:1px solid currentColor; }
+  main { max-width:640px; margin:0 auto; padding:14px; }
+  button { font:inherit; border:1px solid var(--line); background:var(--card); color:var(--fg);
+           border-radius:8px; padding:8px 12px; cursor:pointer; }
+  button.primary { background:var(--accent); color:var(--accent-fg); border-color:var(--accent); }
+  button:focus-visible, input:focus-visible, textarea:focus-visible { outline:2px solid var(--accent); outline-offset:2px; }
+  input, textarea { font:inherit; color:var(--fg); background:var(--card); border:1px solid var(--line);
+                    border-radius:8px; padding:9px 10px; width:100%; }
+  .grid { display:grid; grid-template-columns:1fr 1fr; gap:12px; }
+  .kurs { padding:26px 10px; font-size:20px; font-weight:600; text-align:center; }
+  .row { display:flex; gap:8px; align-items:center; margin:8px 0; }
+  .item { display:flex; align-items:center; justify-content:space-between; gap:8px; width:100%;
+          background:var(--card); border:1px solid var(--line); border-radius:8px; padding:12px; margin:6px 0; text-align:left; }
+  .muted { color:var(--muted); font-size:14px; }
+  .stu { padding:13px 12px; }
+  .stu.abs { background:var(--bad-bg); border-color:var(--bad); color:var(--bad); font-weight:600; }
+  .bar { position:sticky; bottom:0; background:var(--bg); padding:10px 0; border-top:1px solid var(--line); margin-top:12px; }
+  .bar button { width:100%; padding:13px; font-size:17px; }
+  .chips { display:flex; flex-wrap:wrap; gap:6px; margin:8px 0; }
+  .chip { padding:4px 10px; font-size:14px; }
+  .chip.on { background:var(--accent); color:var(--accent-fg); border-color:var(--accent); }
+  .ok { color:var(--good); }
+  h2 { font-size:17px; margin:18px 0 6px; }
+</style>
+</head>
+<body>
+<header><button id="geri" hidden>← Geri</button><h1 id="baslik">Maliýe instituty</h1></header>
+<main id="ana"></main>
+
+<script>
+const KEY = "maliye:v1", GUN_SAYISI = 30;
+let db = yukle();
+let gorunum = { sayfa: "ana" };
+let yoklama = null; // { tarih, yok:Set, duzenle:bool }
+
+function yukle() {
+  let d;
+  try { d = JSON.parse(localStorage.getItem(KEY)); } catch (e) {}
+  if (!d || !d.kurslar) d = { kurslar: { 1: [], 2: [], 3: [], 4: [] }, kayit: {} };
+  eskiSil(d);
+  return d;
+}
+function kaydetDb() {
+  eskiSil(db);
+  try { localStorage.setItem(KEY, JSON.stringify(db)); }
+  catch (e) { alert("Kaydedilemedi: tarayıcı depolaması kapalı olabilir."); }
+}
+function tarihStr(d) {
+  const z = n => String(n).padStart(2, "0");
+  return d.getFullYear() + "-" + z(d.getMonth() + 1) + "-" + z(d.getDate());
+}
+function bugun() { return tarihStr(new Date()); }
+function sinir() { const d = new Date(); d.setDate(d.getDate() - GUN_SAYISI); return tarihStr(d); }
+function eskiSil(d) { // 30 günden eski kayıtları sil
+  const s = sinir();
+  for (const g in d.kayit) {
+    for (const t in d.kayit[g]) if (t < s) delete d.kayit[g][t];
+    if (!Object.keys(d.kayit[g]).length) delete d.kayit[g];
+  }
+}
+const id = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+const esc = s => String(s).replace(/[&<>"']/g, c => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[c]));
+const grup = () => db.kurslar[gorunum.kurs].find(g => g.id === gorunum.grup);
+const $ = s => document.querySelector(s);
+
+function git(g) { gorunum = g; yoklama = null; ciz(); window.scrollTo(0, 0); }
+
+function ciz() {
+  const ana = $("#ana"), geri = $("#geri"), bas = $("#baslik");
+  geri.hidden = gorunum.sayfa === "ana";
+  if (gorunum.sayfa === "ana") {
+    bas.textContent = "Maliýe instituty";
+    ana.innerHTML = '<div class="grid">' + [1,2,3,4].map(k =>
+      `<button class="kurs" data-kurs="${k}">${k} KURS<div class="muted">${db.kurslar[k].length} topar</div></button>`).join("") + "</div>";
+    ana.querySelectorAll("[data-kurs]").forEach(b => b.onclick = () => git({ sayfa: "kurs", kurs: b.dataset.kurs }));
+  } else if (gorunum.sayfa === "kurs") {
+    bas.textContent = gorunum.kurs + " KURS";
+    const list = db.kurslar[gorunum.kurs];
+    ana.innerHTML = `<div class="row"><input id="yeni" placeholder="Yeni topar adı"><button class="primary" id="ekle">Ekle</button></div>` +
+      (list.length ? "" : '<p class="muted">Henüz topar yok. Yukarıdan ekleyin.</p>') +
+      list.map(g => `<div class="row"><button class="item" data-g="${g.id}"><span>${esc(g.ad)}</span><span class="muted">${g.ogr.length} öğrenci</span></button><button data-sil="${g.id}" aria-label="Topary sil">✕</button></div>`).join("");
+    const ekle = () => { const v = $("#yeni").value.trim(); if (!v) return;
+      list.push({ id: id(), ad: v, ogr: [] }); kaydetDb(); ciz(); };
+    $("#ekle").onclick = ekle; $("#yeni").onkeydown = e => { if (e.key === "Enter") ekle(); };
+    ana.querySelectorAll("[data-g]").forEach(b => b.onclick = () => git({ sayfa: "grup", kurs: gorunum.kurs, grup: b.dataset.g }));
+    ana.querySelectorAll("[data-sil]").forEach(b => b.onclick = () => {
+      const g = list.find(x => x.id === b.dataset.sil);
+      if (confirm(`"${g.ad}" topary ve tüm kayıtları silinsin mi?`)) {
+        db.kurslar[gorunum.kurs] = list.filter(x => x !== g); delete db.kayit[g.id]; kaydetDb(); ciz(); }
+    });
+  } else {
+    grupCiz();
+  }
+}
+
+function grupCiz() {
+  const g = grup(), ana = $("#ana");
+  $("#baslik").textContent = gorunum.kurs + " KURS · " + g.ad;
+  if (!yoklama) yoklama = tarihAc(g, bugun());
+  const y = yoklama, kayitlar = (db.kayit[g.id] || {}), tarihler = Object.keys(kayitlar).sort().reverse();
+  const yokSay = y.yok.size;
+  ana.innerHTML = `
+    <div class="row"><label for="tarih" class="muted">Tarih</label>
+      <input type="date" id="tarih" value="${y.tarih}" min="${sinir()}" max="${bugun()}"></div>
+    ${tarihler.length ? '<div class="muted">Kayıtlı günler:</div><div class="chips">' + tarihler.map(t =>
+      `<button class="chip ${t === y.tarih ? "on" : ""}" data-t="${t}">${t.slice(8)}.${t.slice(5,7)} (${kayitlar[t].length})</button>`).join("") + "</div>" : ""}
+    <h2>Yoklama <span class="muted">${y.kayitli ? '· <span class="ok">kayıtlı</span>' : "· kaydedilmedi"}</span></h2>
+    ${g.ogr.length ? '<div class="muted">Gelmeyen öğrenciye dokunun.</div>' : '<p class="muted">Önce öğrenci ekleyin (aşağıda).</p>'}
+    <div id="liste">${g.ogr.map((o, i) =>
+      `<button class="item stu ${y.yok.has(o.id) ? "abs" : ""}" data-o="${o.id}"><span>${i + 1}. ${esc(o.ad)}</span><span>${y.yok.has(o.id) ? "Gelmedi" : ""}</span></button>`).join("")}</div>
+    ${g.ogr.length ? `<div class="bar"><button class="primary" id="kaydet">Kaydet · ${yokSay} öğrenci yok</button></div>` : ""}
+    <h2>Öğrenciler</h2>
+    <textarea id="toplu" rows="4" placeholder="Her satıra bir öğrenci adı yazın"></textarea>
+    <div class="row"><button class="primary" id="ogrEkle">Öğrenci ekle</button></div>
+    ${g.ogr.map(o => `<div class="row"><span style="flex:1">${esc(o.ad)}</span><button data-os="${o.id}" aria-label="Sil">✕</button></div>`).join("")}`;
+
+  $("#tarih").onchange = e => { if (e.target.value) { yoklama = tarihAc(g, e.target.value); ciz(); } };
+  ana.querySelectorAll("[data-t]").forEach(b => b.onclick = () => { yoklama = tarihAc(g, b.dataset.t); ciz(); });
+  ana.querySelectorAll("[data-o]").forEach(b => b.onclick = () => {
+    const sc = window.scrollY;
+    y.yok.has(b.dataset.o) ? y.yok.delete(b.dataset.o) : y.yok.add(b.dataset.o);
+    y.kayitli = false; ciz(); window.scrollTo(0, sc); });
+  const k = $("#kaydet");
+  if (k) k.onclick = () => {
+    (db.kayit[g.id] = db.kayit[g.id] || {})[y.tarih] = [...y.yok];
+    kaydetDb(); y.kayitli = true; ciz(); };
+  $("#ogrEkle").onclick = () => {
+    const satirlar = $("#toplu").value.split("\n").map(s => s.trim()).filter(Boolean);
+    if (!satirlar.length) return;
+    satirlar.forEach(ad => g.ogr.push({ id: id(), ad })); kaydetDb(); ciz(); };
+  ana.querySelectorAll("[data-os]").forEach(b => b.onclick = () => {
+    const o = g.ogr.find(x => x.id === b.dataset.os);
+    if (confirm(`"${o.ad}" silinsin mi?`)) { g.ogr = g.ogr.filter(x => x !== o); yoklama = tarihAc(g, y.tarih); kaydetDb(); ciz(); } });
+}
+
+function tarihAc(g, tarih) {
+  const kayit = (db.kayit[g.id] || {})[tarih];
+  const var_ = new Set(g.ogr.map(o => o.id));
+  return { tarih, yok: new Set((kayit || []).filter(i => var_.has(i))), kayitli: !!kayit };
+}
+
+$("#geri").onclick = () => git(gorunum.sayfa === "grup" ? { sayfa: "kurs", kurs: gorunum.kurs } : { sayfa: "ana" });
+ciz();
+</script>
+</body>
+</html>
