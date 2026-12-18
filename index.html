@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="tr">
+<html lang="tk">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -41,11 +41,17 @@
   .chip { padding:4px 10px; font-size:14px; }
   .chip.on { background:var(--accent); color:var(--accent-fg); border-color:var(--accent); }
   .ok { color:var(--good); }
+  .bad { color:var(--bad); }
+  .sayi { font-weight:700; font-size:18px; white-space:nowrap; }
+  .gad { display:flex; flex-direction:column; gap:2px; }
+  .gad small { font-size:13px; font-weight:400; }
+  .home { min-height:calc(100vh - 110px); min-height:calc(100dvh - 110px); display:flex; flex-direction:column; }
+  .imza { margin-top:auto; padding:24px 0 calc(8px + env(safe-area-inset-bottom, 0px)); text-align:center; font-size:12px; color:var(--muted); }
   h2 { font-size:17px; margin:18px 0 6px; }
 </style>
 </head>
 <body>
-<header><button id="geri" hidden>← Geri</button><h1 id="baslik">Maliýe instituty</h1></header>
+<header><button id="geri" hidden>← Yza</button><h1 id="baslik">Maliýe instituty</h1></header>
 <main id="ana"></main>
 
 <script>
@@ -64,7 +70,7 @@ function yukle() {
 function kaydetDb() {
   eskiSil(db);
   try { localStorage.setItem(KEY, JSON.stringify(db)); }
-  catch (e) { alert("Kaydedilemedi: tarayıcı depolaması kapalı olabilir."); }
+  catch (e) { alert("Ýatda saklap bolmady: brauzeriň ammary ýapyk bolmagy mümkin."); }
 }
 function tarihStr(d) {
   const z = n => String(n).padStart(2, "0");
@@ -84,6 +90,13 @@ const esc = s => String(s).replace(/[&<>"']/g, c => ({ "&":"&amp;","<":"&lt;",">
 const grup = () => db.kurslar[gorunum.kurs].find(g => g.id === gorunum.grup);
 const $ = s => document.querySelector(s);
 
+function bugunDurum(g) {
+  const toplam = g.ogr.length, k = (db.kayit[g.id] || {})[bugun()];
+  if (!k) return { kayit: false, toplam };
+  const yokAd = g.ogr.filter(o => k.includes(o.id)).map(o => o.ad);
+  return { kayit: true, toplam, yok: yokAd.length, gelen: toplam - yokAd.length, adlar: yokAd };
+}
+
 let ogrPanel = false;
 function git(g) { gorunum = g; yoklama = null; ogrPanel = false; ciz(); window.scrollTo(0, 0); }
 
@@ -92,22 +105,29 @@ function ciz() {
   geri.hidden = gorunum.sayfa === "ana";
   if (gorunum.sayfa === "ana") {
     bas.textContent = "Maliýe instituty";
-    ana.innerHTML = '<div class="grid">' + [1,2,3,4].map(k =>
-      `<button class="kurs" data-kurs="${k}">${k} KURS<div class="muted">${db.kurslar[k].length} topar</div></button>`).join("") + "</div>";
+    ana.innerHTML = '<div class="home"><div class="grid">' + [1,2,3,4].map(k =>
+      `<button class="kurs" data-kurs="${k}">${k} KURS<div class="muted">${db.kurslar[k].length} topar</div></button>`).join("") + '</div><div class="imza">Directed by: Allanur</div></div>';
     ana.querySelectorAll("[data-kurs]").forEach(b => b.onclick = () => git({ sayfa: "kurs", kurs: b.dataset.kurs }));
   } else if (gorunum.sayfa === "kurs") {
     bas.textContent = gorunum.kurs + " KURS";
     const list = db.kurslar[gorunum.kurs];
-    ana.innerHTML = `<div class="row"><input id="yeni" placeholder="Yeni topar adı"><button class="primary" id="ekle">Ekle</button></div>` +
-      (list.length ? "" : '<p class="muted">Henüz topar yok. Yukarıdan ekleyin.</p>') +
-      list.map(g => `<div class="row"><button class="item" data-g="${g.id}"><span>${esc(g.ad)}</span><span class="muted">${g.ogr.length} öğrenci</span></button><button data-sil="${g.id}" aria-label="Topary sil">✕</button></div>`).join("");
+    ana.innerHTML = `<div class="row"><input id="yeni" placeholder="Täze topar adyny giriziñ"><button class="primary" id="ekle">Goş</button></div>` +
+      (list.length ? "" : '<p class="muted">Häzirlikçe topar ýok, Ýokarydan goşuñ</p>') +
+      list.map(g => {
+        const d = bugunDurum(g);
+        const sag = (d.kayit && d.toplam > 0)
+          ? `<span class="sayi"><span class="ok">${d.gelen}</span>${d.yok ? ` <span class="bad">-${d.yok}</span>` : ""}</span>`
+          : `<span class="muted">${d.toplam} Talyp</span>`;
+        const adlar = (d.kayit && d.yok) ? `<small class="bad">Gelmedi: ${esc(d.adlar.join(", "))}</small>` : "";
+        return `<div class="row"><button class="item" data-g="${g.id}"><span class="gad"><span>${esc(g.ad)}</span>${adlar}</span>${sag}</button><button data-sil="${g.id}" aria-label="Topary poz">✕</button></div>`;
+      }).join("");
     const ekle = () => { const v = $("#yeni").value.trim(); if (!v) return;
       list.push({ id: id(), ad: v, ogr: [] }); kaydetDb(); ciz(); };
     $("#ekle").onclick = ekle; $("#yeni").onkeydown = e => { if (e.key === "Enter") ekle(); };
     ana.querySelectorAll("[data-g]").forEach(b => b.onclick = () => git({ sayfa: "grup", kurs: gorunum.kurs, grup: b.dataset.g }));
     ana.querySelectorAll("[data-sil]").forEach(b => b.onclick = () => {
       const g = list.find(x => x.id === b.dataset.sil);
-      if (confirm(`"${g.ad}" topary ve tüm kayıtları silinsin mi?`)) {
+      if (confirm(`"${g.ad}" topary we onuň ähli ýazgylary pozulsynmy?`)) {
         db.kurslar[gorunum.kurs] = list.filter(x => x !== g); delete db.kayit[g.id]; kaydetDb(); ciz(); }
     });
   } else {
@@ -122,18 +142,20 @@ function grupCiz() {
   const y = yoklama, kayitlar = (db.kayit[g.id] || {}), tarihler = Object.keys(kayitlar).sort().reverse();
   const yokSay = y.yok.size;
   ana.innerHTML = `
-    <div class="row"><label for="tarih" class="muted">Tarih</label>
+    <div class="row"><label for="tarih" class="muted">Sene</label>
       <input type="date" id="tarih" value="${y.tarih}" min="${sinir()}" max="${bugun()}"></div>
-    ${tarihler.length ? '<div class="muted">Kayıtlı günler:</div><div class="chips">' + tarihler.map(t =>
+    ${tarihler.length ? '<div class="muted">Bellige alynan günler:</div><div class="chips">' + tarihler.map(t =>
       `<button class="chip ${t === y.tarih ? "on" : ""}" data-t="${t}">${t.slice(8)}.${t.slice(5,7)} (${kayitlar[t].length})</button>`).join("") + "</div>" : ""}
-    <h2>Yoklama <span class="muted">${y.kayitli ? '· <span class="ok">kayıtlı</span>' : "· kaydedilmedi"}</span></h2>
-    ${g.ogr.length ? '<div class="muted">Gelmeyen öğrenciye dokunun.</div>' : '<p class="muted">Önce öğrenci ekleyin (aşağıda).</p>'}
+    <h2>Talyp sanawy <span class="muted">${y.kayitli ? '· <span class="ok">Ýatda saklandy</span>' : "· Ýatda saklanylmady"}</span></h2>
+    ${g.ogr.length ? '<div class="muted">Gelmedik talybyn üssüne basyñ.</div>' : '<p class="muted">Ilki bilen talyp goşuñ (aşakda).</p>'}
     <div id="liste">${g.ogr.map((o, i) =>
       `<button class="item stu ${y.yok.has(o.id) ? "abs" : ""}" data-o="${o.id}"><span>${i + 1}. ${esc(o.ad)}</span><span>${y.yok.has(o.id) ? "Gelmedi" : ""}</span></button>`).join("")}</div>
-    ${g.ogr.length ? `<div class="bar"><button class="primary" id="kaydet">Kaydet · ${yokSay} öğrenci yok</button></div>` : ""}
+    ${g.ogr.length ? `<div class="bar"><button class="primary" id="kaydet">Ýatda sakla · ${yokSay} Talyp gelmedi</button></div>` : ""}
+    ${yokSay ? `<h2>Gelmedik talyplar <span class="muted">(${yokSay})</span></h2>` + g.ogr.filter(o => y.yok.has(o.id)).map(o =>
+      `<div class="row"><span style="flex:1" class="bad">${esc(o.ad)}</span><button data-ge="${o.id}" aria-label="Geldi">✕</button></div>`).join("") : ""}
     <div class="row" style="margin-top:18px"><button id="ogrAc" style="width:100%;padding:12px">${ogrPanel ? "Talyp goş ▲ (gizle)" : "Talyp goş"}</button></div>
-    ${ogrPanel ? `<textarea id="toplu" rows="4" placeholder="Her satıra bir öğrenci adı yazın"></textarea>
-    <div class="row"><button class="primary" id="ogrEkle">Öğrenci ekle</button></div>
+    ${ogrPanel ? `<textarea id="toplu" rows="4" placeholder="Her setire bir talybyñ adyny ýazyñ"></textarea>
+    <div class="row"><button class="primary" id="ogrEkle">Talyp goş</button></div>
     ${g.ogr.map(o => `<div class="row"><span style="flex:1">${esc(o.ad)}</span><button data-os="${o.id}" aria-label="Sil">✕</button></div>`).join("")}` : ""}`;
 
   $("#tarih").onchange = e => { if (e.target.value) { yoklama = tarihAc(g, e.target.value); ciz(); } };
@@ -142,6 +164,8 @@ function grupCiz() {
     const sc = window.scrollY;
     y.yok.has(b.dataset.o) ? y.yok.delete(b.dataset.o) : y.yok.add(b.dataset.o);
     y.kayitli = false; ciz(); window.scrollTo(0, sc); });
+  ana.querySelectorAll("[data-ge]").forEach(b => b.onclick = () => {
+    y.yok.delete(b.dataset.ge); y.kayitli = false; ciz(); });
   const k = $("#kaydet");
   if (k) k.onclick = () => {
     (db.kayit[g.id] = db.kayit[g.id] || {})[y.tarih] = [...y.yok];
@@ -154,7 +178,7 @@ function grupCiz() {
     satirlar.forEach(ad => g.ogr.push({ id: id(), ad })); kaydetDb(); ciz(); };
   ana.querySelectorAll("[data-os]").forEach(b => b.onclick = () => {
     const o = g.ogr.find(x => x.id === b.dataset.os);
-    if (confirm(`"${o.ad}" silinsin mi?`)) { g.ogr = g.ogr.filter(x => x !== o); yoklama = tarihAc(g, y.tarih); kaydetDb(); ciz(); } });
+    if (confirm(`"${o.ad}" pozulsynmy?`)) { g.ogr = g.ogr.filter(x => x !== o); yoklama = tarihAc(g, y.tarih); kaydetDb(); ciz(); } });
 }
 
 function tarihAc(g, tarih) {
