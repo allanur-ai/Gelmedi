@@ -64,6 +64,7 @@
   .satir { display:flex; justify-content:space-between; gap:8px; padding:9px 12px; border-radius:8px; margin:5px 0;
            border:1px solid var(--line); background:var(--card); }
   .satir small { opacity:.85; text-align:right; }
+  .satir .gad small { text-align:left; }
   .satir.bad { color:var(--bad); background:var(--bad-bg); border-color:var(--bad); }
   .satir.late { color:var(--late); background:var(--late-bg); border-color:var(--late); }
   .home { min-height:calc(100vh - 110px); min-height:calc(100dvh - 110px); display:flex; flex-direction:column; }
@@ -225,7 +226,7 @@ function anaCiz() {
     <div class="row gun"><label for="anaGun" class="muted">Sene</label><input type="date" id="anaGun" value="${anaGun}" min="${sinir()}" max="${bugun()}">${anaGun !== bugun() ? '<button class="kicik" id="bugunBtn">Bu gün</button>' : ""}</div>
     ${blok("yok", "Gelmedikler", yokList, "bad")}
     ${blok("gija", "Gija galanlar", gijaList, "late")}
-    <div class="imza">Directed by: Allanur · v6</div></div>`;
+    <div class="imza">Directed by: Allanur · v7</div></div>`;
 
   ana.querySelectorAll("[data-kurs]").forEach(b => b.onclick = () => git({ sayfa: "kurs", kurs: b.dataset.kurs }));
   $("#iyBtn").onclick = () => git({ sayfa: "iyramaz" });
