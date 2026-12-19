@@ -318,7 +318,7 @@ function anaCiz() {
     ${dekanHtml}
     ${blok("yok", "Gelmedikler", yokList, "bad")}
     ${blok("gija", "Gija galanlar", gijaList, "late")}
-    <div class="imza">Directed by: Allanur · v21</div></div>`;
+    <div class="imza">Directed by: Allanur · v22</div></div>`;
 
   ana.querySelectorAll("[data-kurs]").forEach(b => b.onclick = () => git({ sayfa: "kurs", kurs: b.dataset.kurs }));
   $("#iyBtn").onclick = () => git({ sayfa: "iyramaz" });
@@ -830,7 +830,10 @@ function careCiz() {
     c.yok = c.yok.filter(i => !idler.has(i)).concat([...t.yok]);
     c.sebapli = c.sebapli.filter(i => !idler.has(i)).concat([...t.seb]);
     if (!c.saklanan.includes(g.id)) c.saklanan.push(g.id);
-    t.kirli = false; kaydetDb(); tazele(); });
+    t.kirli = false; kaydetDb();
+    careAcik.delete(g.id); ciz(); // saklanandan soň topar ýapylýar, ýaşyl düwme görünýär
+    const gb = [...document.querySelectorAll("[data-tg]")].find(x => x.dataset.tg === g.id);
+    if (gb && gb.scrollIntoView) gb.scrollIntoView({ block: "center" }); });
   $("#cdBtn").onclick = () => { careDekan = !careDekan; ciz(); };
   if (careDekan) {
     $("#cdYok").onclick = () => { careDekanSecim = "yok"; tazele(); };
