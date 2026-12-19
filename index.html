@@ -221,7 +221,7 @@ function anaCiz() {
     <div class="row gun"><label for="anaGun" class="muted">Sene</label><input type="date" id="anaGun" value="${anaGun}" min="${sinir()}" max="${bugun()}">${anaGun !== bugun() ? '<button class="kicik" id="bugunBtn">Bu gün</button>' : ""}</div>
     ${blok("yok", "Gelmedikler", yokList, "bad")}
     ${blok("gija", "Gija galanlar", gijaList, "late")}
-    <div class="imza">Directed by: Allanur</div></div>`;
+    <div class="imza">Directed by: Allanur · v3</div></div>`;
 
   ana.querySelectorAll("[data-kurs]").forEach(b => b.onclick = () => git({ sayfa: "kurs", kurs: b.dataset.kurs }));
   ana.querySelectorAll("[data-ac]").forEach(b => b.onclick = () => {
