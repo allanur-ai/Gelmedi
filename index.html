@@ -318,7 +318,7 @@ function anaCiz() {
     ${dekanHtml}
     ${blok("yok", "Gelmedikler", yokList, "bad")}
     ${blok("gija", "Gija galanlar", gijaList, "late")}
-    <div class="imza">Directed by: Allanur · v23</div></div>`;
+    <div class="imza">Directed by: Allanur · v24</div></div>`;
 
   ana.querySelectorAll("[data-kurs]").forEach(b => b.onclick = () => git({ sayfa: "kurs", kurs: b.dataset.kurs }));
   $("#iyBtn").onclick = () => git({ sayfa: "iyramaz" });
@@ -808,7 +808,7 @@ function careCiz() {
   ana.innerHTML = `<div class="muted">${tgoster(c.tarih)} · Jemi: ${n.jemi} talyp</div>
     <div class="muted">Toparyň üstüne basyp talyplary açyň, gelmedigini belläň (📝 = Sebäpli) we “Ýatda sakla” basyň.</div>
     ${liste}
-    <div class="cbar"><span class="bad">Gelmedi: ${n.yok}</span> · <span class="lt">Sebäpli: ${n.seb}</span> · Hasaba alynan topar: ${saklanSay}/${c.toparlar.length}</div>
+    <div class="cbar"><span class="ok">Gatnaşýan: ${n.jemi}</span> · <span class="bad">Gelmedi: ${n.yok}</span> · <span class="lt">Sebäpli: ${n.seb}</span> · Hasaba alynan topar: ${saklanSay}/${c.toparlar.length}</div>
     <button class="dkbtn" id="cdBtn" aria-expanded="${careDekan}">📨 Dekana hasabat <span style="font-weight:500;font-size:14px">${careDekan ? "▲" : "▼"}</span></button>
     ${dekanHtml}
     <h2>Çäre hasabaty</h2>
