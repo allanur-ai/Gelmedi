@@ -7,6 +7,8 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Maliýe instituty">
+<link rel="apple-touch-icon" href="icon.png">
+<link rel="icon" type="image/png" href="icon.png">
 <style>
   :root { --bg:#f5f6f4; --card:#fff; --fg:#1c1f1d; --muted:#6a706c; --line:#dcdfdb;
           --accent:#1f5f8b; --accent-fg:#fff; --bad:#b3261e; --bad-bg:#fde8e6; --good:#1e7a46;
@@ -85,6 +87,9 @@
   .dlg p { margin:0 0 14px; }
   .kicik.bad { color:var(--bad); border-color:var(--bad); font-weight:600; }
   .sagc { display:flex; flex-direction:column; align-items:flex-end; font-size:13px; font-weight:600; white-space:nowrap; }
+  .gozleg { width:100%; text-align:left; padding:11px 12px; margin:0 0 12px; color:var(--muted); font-size:16px; }
+  .detay { font-size:14px; padding:2px 12px 10px; line-height:1.6; }
+  input[type=search] { -webkit-appearance:none; appearance:none; font-size:17px; }
   .tabs { display:flex; gap:8px; margin:8px 0 12px; }
   .tabs button { flex:1; }
   .tabs button.on { background:var(--accent); color:var(--accent-fg); border-color:var(--accent); }
@@ -100,13 +105,13 @@
 <main id="ana"></main>
 
 <script>
-const KEY = "maliye:v1", GUN_SAYISI = 30;
+const KEY = "maliye:v1", GUN_SAYISI = 365; // kayıtlar 1 yıl saklanır
 const KURSLAR = ["1", "2", "3", "4", "M"];
 const kursAd = k => k === "M" ? "MAGISTR" : k + " KURS";
 let db = yukle();
 let gorunum = { sayfa: "ana" };
 let yoklama = null, ogrPanel = false, panel = null, hasabatGun = 7;
-let yedekGor = false, iyHepsi = false;
+let yedekGor = false, iyHepsi = false, gozlegMetin = "", acikOgr = new Set();
 let anaGun = bugun(), acik = { yok: false, gija: false }, kursHepsi = { yok: false, gija: false };
 
 function yukle() {
@@ -131,6 +136,8 @@ function tarihStr(d) {
 function gunOnce(n) { const d = new Date(); d.setDate(d.getDate() - n); return tarihStr(d); }
 function bugun() { return tarihStr(new Date()); }
 function sinir() { return gunOnce(GUN_SAYISI); }
+// Hasabat aralığı: 7 = son 7 gün, 30 = son 30 gün, diğeri = saklanan tüm günler (1 yıl)
+const araBas = n => n === 7 ? gunOnce(6) : n === 30 ? gunOnce(29) : sinir();
 function eskiSil(d) { // 30 günden eski kayıtları sil
   const s = sinir();
   for (const g in d.kayit) {
@@ -166,6 +173,9 @@ function dialog(mesaj, dugmeler) {
 const onayla = m => dialog(m, [["Ýok", false], ["Hawa", true, "primary"]]);
 const bildir = m => dialog(m, [["Bolýar", true, "primary"]]);
 
+const ONCEKI = KEY + ":onceki"; // yıl geçişinden önceki durum (geri almak için)
+function oncekiOku() { try { return JSON.parse(localStorage.getItem(ONCEKI)); } catch (e) { return null; } }
+
 function bugunDurum(g) {
   const toplam = g.ogr.length, k = (db.kayit[g.id] || {})[bugun()];
   if (!k) return { kayit: false, toplam };
@@ -176,6 +186,7 @@ function bugunDurum(g) {
 }
 
 function git(g) { gorunum = g; yoklama = null; ogrPanel = false; panel = null; hasabatGun = 7; kursHepsi = { yok: false, gija: false }; iyHepsi = false;
+  if (g.sayfa === "gozleg") { gozlegMetin = ""; acikOgr = new Set(); }
   if (g.sayfa === "ana") { anaGun = bugun(); acik = { yok: false, gija: false }; } ciz(); window.scrollTo(0, 0); }
 
 function ciz() {
@@ -185,6 +196,7 @@ function ciz() {
   else if (gorunum.sayfa === "hasabat") hasabatCiz();
   else if (gorunum.sayfa === "kurshasabat") kursHasabatCiz();
   else if (gorunum.sayfa === "iyramaz") iyramazCiz();
+  else if (gorunum.sayfa === "gozleg") gozlegCiz();
   else grupCiz();
 }
 
@@ -215,21 +227,24 @@ function anaCiz() {
   };
   let panelHtml = "";
   if (panel === "yedek") panelHtml = `<div class="panel">${yedekGor ? '<textarea id="yedekMetin" rows="5" readonly></textarea>' : ""}
-    <div class="row" style="margin:0"><button class="primary" id="kopyala">Göçür</button><span class="muted" id="msg"></span></div></div>`;
+    <div class="row" style="margin:0"><button class="primary" id="kopyala">Göçür</button><span class="muted" id="msg"></span></div>
+    <div class="row" style="margin:12px 0 0;flex-wrap:wrap"><button class="kicik" id="yilBtn">Täze okuw ýyly</button>${oncekiOku() ? '<button class="kicik" id="yilGeri">Öňki ýagdaýa gaýtar</button>' : ""}</div></div>`;
   if (panel === "geri") panelHtml = `<div class="panel"><textarea id="geriMetin" rows="5" placeholder="Ätiýaçlyk tekstini goýuñ"></textarea>
     <div class="row"><button class="primary" id="gaytarBtn">Gaýtar</button><span class="muted" id="msg"></span></div></div>`;
   ana.innerHTML = `<div class="home">
     <div class="ust"><button class="kicik bad" id="iyBtn">Fakultetiñ iñ Ýaramazy</button><button class="kicik" id="yedekBtn">Ätiýaçlyk</button><button class="kicik" id="geriBtn">Gaýtar</button></div>
     ${panelHtml}
+    <button class="gozleg" id="gozBtn">🔍 Gözleg</button>
     <div class="grid">${KURSLAR.map(k =>
       `<button class="kurs ${k === "M" ? "genis" : ""}" data-kurs="${k}">${kursAd(k)}<div class="muted">${db.kurslar[k].length} topar</div></button>`).join("")}</div>
     <div class="row gun"><label for="anaGun" class="muted">Sene</label><input type="date" id="anaGun" value="${anaGun}" min="${sinir()}" max="${bugun()}">${anaGun !== bugun() ? '<button class="kicik" id="bugunBtn">Bu gün</button>' : ""}</div>
     ${blok("yok", "Gelmedikler", yokList, "bad")}
     ${blok("gija", "Gija galanlar", gijaList, "late")}
-    <div class="imza">Directed by: Allanur · v7</div></div>`;
+    <div class="imza">Directed by: Allanur · v9</div></div>`;
 
   ana.querySelectorAll("[data-kurs]").forEach(b => b.onclick = () => git({ sayfa: "kurs", kurs: b.dataset.kurs }));
   $("#iyBtn").onclick = () => git({ sayfa: "iyramaz" });
+  $("#gozBtn").onclick = () => git({ sayfa: "gozleg" });
   ana.querySelectorAll("[data-ac]").forEach(b => b.onclick = () => {
     const sc = window.scrollY; acik[b.dataset.ac] = !acik[b.dataset.ac]; ciz(); window.scrollTo(0, sc); });
   $("#anaGun").onchange = e => { if (e.target.value) { anaGun = e.target.value; ciz(); } };
@@ -252,6 +267,31 @@ function anaCiz() {
       ta.remove();
       if (ok) msg("Göçürildi");
       else { yedekGor = true; ciz(); msg("Tekste basyp göçüriñ"); }
+    };
+  }
+  if (panel === "yedek") {
+    $("#yilBtn").onclick = async () => {
+      const dusen = db.kurslar["4"], dusenTalyp = dusen.reduce((a, g) => a + g.ogr.length, 0);
+      const eski = oncekiOku(), yakin = !!eski && (Date.now() - eski.zaman) < 30 * 86400000;
+      const m = (yakin ? "Üns beriñ: ýakynda eýýäm geçirildi! " : "") +
+        `Täze okuw ýyly: 1 KURS → 2 KURS, 2 KURS → 3 KURS, 3 KURS → 4 KURS. Häzirki 4 KURS toparlary (${dusen.length} topar, ${dusenTalyp} talyp) pozular. Dowam edýärsiňizmi?`;
+      if (!(await onayla(m))) return;
+      if (!yakin) {
+        try { localStorage.setItem(ONCEKI, JSON.stringify({ zaman: Date.now(), kurslar: db.kurslar, kayit: db.kayit })); }
+        catch (e) { if (!(await onayla("Öňki ýagdaýy ýatda saklap bolmady, yzyna gaýtaryp bolmaz. Dowam edýärsiňizmi?"))) return; }
+      }
+      dusen.forEach(g => delete db.kayit[g.id]);
+      db.kurslar = { "1": [], "2": db.kurslar["1"], "3": db.kurslar["2"], "4": db.kurslar["3"], "M": db.kurslar["M"] };
+      kaydetDb(); panel = null; ciz(); bildir("Taýýar. 1 KURS boş, täze talyplary goşuñ.");
+    };
+    const yg = $("#yilGeri");
+    if (yg) yg.onclick = async () => {
+      const e = oncekiOku(); if (!e || !e.kurslar) return;
+      if (!(await onayla("Täze okuw ýylyndan öňki ýagdaýa gaýtarylsynmy? Şondan soň goşulan talyplar we ýoklamalar ýitip biler."))) return;
+      KURSLAR.forEach(k => { if (!Array.isArray(e.kurslar[k])) e.kurslar[k] = []; });
+      db.kurslar = e.kurslar; db.kayit = e.kayit || {};
+      kaydetDb(); try { localStorage.removeItem(ONCEKI); } catch (x) {}
+      panel = null; ciz(); bildir("Gaýtaryldy");
     };
   }
   if (panel === "geri") {
@@ -338,7 +378,7 @@ function grupCiz() {
   ana.innerHTML = `
     <div class="row"><label for="tarih" class="muted">Sene</label>
       <input type="date" id="tarih" value="${y.tarih}" min="${sinir()}" max="${bugun()}"></div>
-    ${tarihler.length ? '<div class="muted">Bellige alynan günler:</div><div class="chips">' + tarihler.map(t =>
+    ${tarihler.length ? '<div class="muted">Bellige alynan günler:</div><div class="chips">' + tarihler.slice(0, 12).map(t =>
       `<button class="chip ${t === y.tarih ? "on" : ""}" data-t="${t}">${t.slice(8)}.${t.slice(5,7)} (${normRec(kayitlar[t]).yok.length})</button>`).join("") + "</div>" : ""}
     <h2>Talyp sanawy <span class="muted">${y.kayitli ? '· <span class="ok">Ýatda saklandy</span>' : "· Ýatda saklanylmady"}</span></h2>
     ${g.ogr.length ? '<div class="muted">Gelmedik talybyn üssüne basyñ.</div>' : '<p class="muted">Ilki bilen talyp goşuñ (aşakda).</p>'}
@@ -387,7 +427,7 @@ function grupCiz() {
 function hasabatCiz() {
   const g = grup(), ana = $("#ana");
   $("#baslik").textContent = "Hasabat · " + g.ad;
-  const bas = hasabatGun === 7 ? gunOnce(6) : sinir(), son = bugun();
+  const bas = araBas(hasabatGun), son = bugun();
   const kayitlar = db.kayit[g.id] || {};
   const tarihler = Object.keys(kayitlar).filter(t => t >= bas && t <= son);
   const sayac = {};
@@ -398,7 +438,7 @@ function hasabatCiz() {
   const satirlar = g.ogr.map((o, i) => ({ ad: o.ad, i, ...sayac[o.id] }))
     .sort((a, b) => (b.yok + b.gija) - (a.yok + a.gija) || a.i - b.i);
   ana.innerHTML = `
-    <div class="tabs"><button data-gun="7" class="${hasabatGun === 7 ? "on" : ""}">Hepdelik</button><button data-gun="30" class="${hasabatGun === 30 ? "on" : ""}">Aýlyk</button></div>
+    <div class="tabs"><button data-gun="7" class="${hasabatGun === 7 ? "on" : ""}">Hepdelik</button><button data-gun="30" class="${hasabatGun === 30 ? "on" : ""}">Aýlyk</button><button data-gun="365" class="${hasabatGun === 365 ? "on" : ""}">Ýyllyk</button></div>
     <div class="muted">Bellige alynan günler: ${tarihler.length}</div>
     ${g.ogr.length ? `<div class="scroll"><table class="tbl"><thead><tr><th>Talyp</th><th class="bad">Gelmedi</th><th class="lt">Gija galdy</th></tr></thead><tbody>` +
       satirlar.map(s => `<tr><td>${esc(s.ad)}</td><td class="${s.yok ? "bad" : "z"}">${s.yok}</td><td class="${s.gija ? "lt" : "z"}">${s.gija}</td></tr>`).join("") +
@@ -406,10 +446,58 @@ function hasabatCiz() {
   ana.querySelectorAll("[data-gun]").forEach(b => b.onclick = () => { hasabatGun = +b.dataset.gun; ciz(); });
 }
 
+const norm = s => String(s).toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/ı/g, "i");
+const tgoster = t => t.slice(8) + "." + t.slice(5, 7) + "." + t.slice(0, 4);
+
+function gozlegCiz() {
+  const ana = $("#ana");
+  $("#baslik").textContent = "Gözleg";
+  ana.innerHTML = '<input id="gozInput" type="search" autocomplete="off" autocapitalize="off" autocorrect="off" placeholder="Talybyñ ady, familiýasy"><div id="netije"></div>';
+  const inp = $("#gozInput");
+  inp.value = gozlegMetin;
+  inp.oninput = () => { gozlegMetin = inp.value; netijeCiz(); };
+  netijeCiz();
+  inp.focus();
+}
+
+function netijeCiz() {
+  const kutu = $("#netije");
+  const sozler = norm(gozlegMetin).split(/\s+/).filter(Boolean);
+  if (!sozler.length) { kutu.innerHTML = '<p class="muted">Talybyñ adyny ýa-da familiýasyny ýazyñ.</p>'; return; }
+  const bul = [], ay = araBas(30);
+  KURSLAR.forEach(k => db.kurslar[k].forEach(g => g.ogr.forEach(o => {
+    const n = norm(o.ad);
+    if (!sozler.every(w => n.includes(w))) return;
+    const yok = [], gija = [];
+    const kayitlar = db.kayit[g.id] || {};
+    Object.keys(kayitlar).sort().reverse().forEach(t => {
+      const r = normRec(kayitlar[t]);
+      if (r.yok.includes(o.id)) yok.push(t);
+      else if (r.gija.includes(o.id)) gija.push(t);
+    });
+    bul.push({ id: o.id, ad: o.ad, et: kursAd(k) + " · " + g.ad, yok, gija, ay });
+  })));
+  bul.sort((a, b) => norm(a.ad).localeCompare(norm(b.ad)) || a.et.localeCompare(b.et));
+  if (!bul.length) { kutu.innerHTML = '<p class="muted">Tapylmady</p>'; return; }
+  const kes = bul.slice(0, 50);
+  kutu.innerHTML = `<div class="muted" style="margin:8px 2px">Tapylan: ${bul.length}${bul.length > 50 ? " (ilkinji 50)" : ""} · Ähli ýazgylar boýunça</div>` +
+    kes.map(x => {
+      const ac = acikOgr.has(x.id);
+      const ayYok = x.yok.filter(t => t >= x.ay).length, ayGija = x.gija.filter(t => t >= x.ay).length;
+      return `<div><button class="item" data-oid="${esc(x.id)}" aria-expanded="${ac}"><span class="gad"><span>${esc(x.ad)}</span><small>${esc(x.et)}</small></span><span class="sagc"><span class="bad">Gelmedi: ${x.yok.length}</span><span class="lt">Gija galdy: ${x.gija.length}</span></span></button>` +
+        (ac ? `<div class="detay"><div class="muted">Aýlyk: Gelmedi ${ayYok} · Gija galdy ${ayGija}</div>
+          <div class="bad">Gelmedi: ${x.yok.length ? x.yok.map(tgoster).join(", ") : "—"}</div>
+          <div class="lt">Gija galdy: ${x.gija.length ? x.gija.map(tgoster).join(", ") : "—"}</div></div>` : "") + "</div>";
+    }).join("");
+  kutu.querySelectorAll("[data-oid]").forEach(b => b.onclick = () => {
+    const i = b.dataset.oid; if (acikOgr.has(i)) acikOgr.delete(i); else acikOgr.add(i);
+    const sc = window.scrollY; netijeCiz(); window.scrollTo(0, sc); });
+}
+
 function iyramazCiz() {
   const ana = $("#ana");
   $("#baslik").textContent = "Fakultetiñ iñ Ýaramazy";
-  const bas = hasabatGun === 7 ? gunOnce(6) : sinir(), son = bugun();
+  const bas = araBas(hasabatGun), son = bugun();
   const gunler = new Set(), liste = [];
   KURSLAR.forEach(k => db.kurslar[k].forEach(g => {
     const kayitlar = db.kayit[g.id] || {}, sayac = {};
@@ -425,7 +513,7 @@ function iyramazCiz() {
   liste.sort((a, b) => b.yok - a.yok || b.gija - a.gija);
   const TOP = 10, gor = iyHepsi ? liste : liste.slice(0, TOP);
   ana.innerHTML = `
-    <div class="tabs"><button data-gun="7" class="${hasabatGun === 7 ? "on" : ""}">Hepdelik</button><button data-gun="30" class="${hasabatGun === 30 ? "on" : ""}">Aýlyk</button></div>
+    <div class="tabs"><button data-gun="7" class="${hasabatGun === 7 ? "on" : ""}">Hepdelik</button><button data-gun="30" class="${hasabatGun === 30 ? "on" : ""}">Aýlyk</button><button data-gun="365" class="${hasabatGun === 365 ? "on" : ""}">Ýyllyk</button></div>
     <div class="muted">Bellige alynan günler: ${gunler.size}</div>
     ${gor.length ? gor.map((x, i) => `<div class="satir ${x.yok ? "bad" : "late"}"><span class="gad"><span>${i + 1}. ${esc(x.ad)}</span><small>${esc(x.et)}</small></span><span class="sagc"><span class="bad">Gelmedi: ${x.yok}</span><span class="lt">Gija galdy: ${x.gija}</span></span></div>`).join("") : '<p class="muted">Ýok</p>'}
     ${liste.length > TOP ? `<button data-hepsi="1" style="width:100%;margin-top:6px">${iyHepsi ? "Gizle" : "Hemmesi (" + liste.length + ")"}</button>` : ""}`;
@@ -437,7 +525,7 @@ function iyramazCiz() {
 function kursHasabatCiz() {
   const ana = $("#ana");
   $("#baslik").textContent = "Hasabat · " + kursAd(gorunum.kurs);
-  const bas = hasabatGun === 7 ? gunOnce(6) : sinir(), son = bugun();
+  const bas = araBas(hasabatGun), son = bugun();
   const gunler = new Set(), yokL = [], gijaL = [];
   db.kurslar[gorunum.kurs].forEach(g => {
     const kayitlar = db.kayit[g.id] || {}, sayac = {};
@@ -460,7 +548,7 @@ function kursHasabatCiz() {
       (arr.length > TOP ? `<button data-hepsi="${anahtar}" style="width:100%;margin-top:6px">${hepsi ? "Gizle" : "Hemmesi (" + arr.length + ")"}</button>` : "");
   };
   ana.innerHTML = `
-    <div class="tabs"><button data-gun="7" class="${hasabatGun === 7 ? "on" : ""}">Hepdelik</button><button data-gun="30" class="${hasabatGun === 30 ? "on" : ""}">Aýlyk</button></div>
+    <div class="tabs"><button data-gun="7" class="${hasabatGun === 7 ? "on" : ""}">Hepdelik</button><button data-gun="30" class="${hasabatGun === 30 ? "on" : ""}">Aýlyk</button><button data-gun="365" class="${hasabatGun === 365 ? "on" : ""}">Ýyllyk</button></div>
     <div class="muted">Bellige alynan günler: ${gunler.size}</div>
     ${blok("yok", "Iň köp gelmedikler", sirala(yokL), "bad")}
     ${blok("gija", "Iň köp Gija galanlar", sirala(gijaL), "late")}`;
