@@ -10,11 +10,11 @@
 <style>
   :root { --bg:#f5f6f4; --card:#fff; --fg:#1c1f1d; --muted:#6a706c; --line:#dcdfdb;
           --accent:#1f5f8b; --accent-fg:#fff; --bad:#b3261e; --bad-bg:#fde8e6; --good:#1e7a46;
-          --late:#9a5b00; --late-bg:#fff1cc; }
+          --late:#9a5b00; --late-bg:#fff1cc; --saved:#1e7a46; --saved-fg:#fff; }
   @media (prefers-color-scheme: dark) {
     :root { --bg:#161817; --card:#202322; --fg:#ecefec; --muted:#9aa19c; --line:#343836;
             --accent:#6aaede; --accent-fg:#10202c; --bad:#ff8a80; --bad-bg:#3a2321; --good:#6fd39a;
-            --late:#fbbf24; --late-bg:#3a2f12; }
+            --late:#fbbf24; --late-bg:#3a2f12; --saved:#3aa76d; --saved-fg:#06210f; }
   }
   * { box-sizing: border-box; }
   body { margin:0; background:var(--bg); color:var(--fg); font:16px/1.45 system-ui,sans-serif; }
@@ -45,6 +45,7 @@
   .gija.on { background:var(--late-bg); border-color:var(--late); }
   .bar { position:sticky; bottom:0; background:var(--bg); padding:10px 0; border-top:1px solid var(--line); margin-top:12px; }
   .bar button { width:100%; padding:13px; font-size:17px; }
+  .bar button.saved { background:var(--saved); border-color:var(--saved); color:var(--saved-fg); }
   .chips { display:flex; flex-wrap:wrap; gap:6px; margin:8px 0; }
   .chip { padding:4px 10px; font-size:14px; }
   .chip.on { background:var(--accent); color:var(--accent-fg); border-color:var(--accent); }
@@ -57,7 +58,7 @@
   .gad small { font-size:13px; font-weight:400; }
   .blok { margin-bottom:10px; }
   .hasabat { width:100%; font-size:14px; padding:7px 10px; color:var(--accent); }
-  .ust { display:flex; justify-content:flex-end; gap:8px; margin-bottom:10px; }
+  .ust { display:flex; flex-wrap:wrap; justify-content:flex-end; gap:8px; margin-bottom:10px; }
   .kicik { padding:4px 10px; font-size:13px; }
   .panel { background:var(--card); border:1px solid var(--line); border-radius:8px; padding:10px; margin-bottom:12px; }
   .satir { display:flex; justify-content:space-between; gap:8px; padding:9px 12px; border-radius:8px; margin:5px 0;
@@ -81,6 +82,8 @@
   .ov { position:fixed; inset:0; z-index:50; background:rgba(0,0,0,.45); display:flex; align-items:center; justify-content:center; padding:20px; }
   .dlg { background:var(--card); color:var(--fg); border-radius:12px; padding:18px; width:100%; max-width:340px; box-shadow:0 8px 30px rgba(0,0,0,.3); }
   .dlg p { margin:0 0 14px; }
+  .kicik.bad { color:var(--bad); border-color:var(--bad); font-weight:600; }
+  .sagc { display:flex; flex-direction:column; align-items:flex-end; font-size:13px; font-weight:600; white-space:nowrap; }
   .tabs { display:flex; gap:8px; margin:8px 0 12px; }
   .tabs button { flex:1; }
   .tabs button.on { background:var(--accent); color:var(--accent-fg); border-color:var(--accent); }
@@ -102,7 +105,7 @@ const kursAd = k => k === "M" ? "MAGISTR" : k + " KURS";
 let db = yukle();
 let gorunum = { sayfa: "ana" };
 let yoklama = null, ogrPanel = false, panel = null, hasabatGun = 7;
-let yedekGor = false;
+let yedekGor = false, iyHepsi = false;
 let anaGun = bugun(), acik = { yok: false, gija: false }, kursHepsi = { yok: false, gija: false };
 
 function yukle() {
@@ -171,7 +174,7 @@ function bugunDurum(g) {
   return { kayit: true, toplam, yok: yokAd.length, gelen: toplam - yokAd.length, adlar: yokAd, gijaAdlar: gijaAd };
 }
 
-function git(g) { gorunum = g; yoklama = null; ogrPanel = false; panel = null; hasabatGun = 7; kursHepsi = { yok: false, gija: false };
+function git(g) { gorunum = g; yoklama = null; ogrPanel = false; panel = null; hasabatGun = 7; kursHepsi = { yok: false, gija: false }; iyHepsi = false;
   if (g.sayfa === "ana") { anaGun = bugun(); acik = { yok: false, gija: false }; } ciz(); window.scrollTo(0, 0); }
 
 function ciz() {
@@ -180,6 +183,7 @@ function ciz() {
   else if (gorunum.sayfa === "kurs") kursCiz();
   else if (gorunum.sayfa === "hasabat") hasabatCiz();
   else if (gorunum.sayfa === "kurshasabat") kursHasabatCiz();
+  else if (gorunum.sayfa === "iyramaz") iyramazCiz();
   else grupCiz();
 }
 
@@ -214,16 +218,17 @@ function anaCiz() {
   if (panel === "geri") panelHtml = `<div class="panel"><textarea id="geriMetin" rows="5" placeholder="Ätiýaçlyk tekstini goýuñ"></textarea>
     <div class="row"><button class="primary" id="gaytarBtn">Gaýtar</button><span class="muted" id="msg"></span></div></div>`;
   ana.innerHTML = `<div class="home">
-    <div class="ust"><button class="kicik" id="yedekBtn">Ätiýaçlyk</button><button class="kicik" id="geriBtn">Gaýtar</button></div>
+    <div class="ust"><button class="kicik bad" id="iyBtn">Fakultetiñ iñ Ýaramazy</button><button class="kicik" id="yedekBtn">Ätiýaçlyk</button><button class="kicik" id="geriBtn">Gaýtar</button></div>
     ${panelHtml}
     <div class="grid">${KURSLAR.map(k =>
       `<button class="kurs ${k === "M" ? "genis" : ""}" data-kurs="${k}">${kursAd(k)}<div class="muted">${db.kurslar[k].length} topar</div></button>`).join("")}</div>
     <div class="row gun"><label for="anaGun" class="muted">Sene</label><input type="date" id="anaGun" value="${anaGun}" min="${sinir()}" max="${bugun()}">${anaGun !== bugun() ? '<button class="kicik" id="bugunBtn">Bu gün</button>' : ""}</div>
     ${blok("yok", "Gelmedikler", yokList, "bad")}
     ${blok("gija", "Gija galanlar", gijaList, "late")}
-    <div class="imza">Directed by: Allanur · v3</div></div>`;
+    <div class="imza">Directed by: Allanur · v6</div></div>`;
 
   ana.querySelectorAll("[data-kurs]").forEach(b => b.onclick = () => git({ sayfa: "kurs", kurs: b.dataset.kurs }));
+  $("#iyBtn").onclick = () => git({ sayfa: "iyramaz" });
   ana.querySelectorAll("[data-ac]").forEach(b => b.onclick = () => {
     const sc = window.scrollY; acik[b.dataset.ac] = !acik[b.dataset.ac]; ciz(); window.scrollTo(0, sc); });
   $("#anaGun").onchange = e => { if (e.target.value) { anaGun = e.target.value; ciz(); } };
@@ -342,7 +347,7 @@ function grupCiz() {
       const ikon = (yo || gi) ? `<button class="gija ${gi ? "on" : ""}" data-gi="${o.id}" aria-label="Gija galdy">🕒</button>` : "";
       return `<div class="srow"><button class="item stu ${cls}" data-o="${o.id}"><span>${i + 1}. ${esc(o.ad)}</span><span>${et}</span></button>${ikon}</div>`;
     }).join("")}</div>
-    ${g.ogr.length ? `<div class="bar"><button class="primary" id="kaydet">Ýatda sakla · ${yokSay} Talyp gelmedi${gijaSay ? " · " + gijaSay + " Gija galdy" : ""}</button></div>` : ""}
+    ${g.ogr.length ? `<div class="bar"><button class="${y.kayitli ? "saved" : "primary"}" id="kaydet">${y.kayitli ? "✓ Ýatda saklandy" : "Ýatda sakla"} · ${yokSay} Talyp gelmedi${gijaSay ? " · " + gijaSay + " Gija galdy" : ""}</button></div>` : ""}
     ${yokSay ? `<h2>Gelmedik talyplar <span class="muted">(${yokSay})</span></h2>` + g.ogr.filter(o => y.yok.has(o.id)).map(o =>
       `<div class="row"><span style="flex:1" class="bad">${esc(o.ad)}</span><button data-ge="${o.id}" aria-label="Geldi">✕</button></div>`).join("") : ""}
     <div class="row" style="margin-top:18px"><button id="ogrAc" style="width:100%;padding:12px">${ogrPanel ? "Talyp goş ▲ (gizle)" : "Talyp goş"}</button></div>
@@ -398,6 +403,34 @@ function hasabatCiz() {
       satirlar.map(s => `<tr><td>${esc(s.ad)}</td><td class="${s.yok ? "bad" : "z"}">${s.yok}</td><td class="${s.gija ? "lt" : "z"}">${s.gija}</td></tr>`).join("") +
       `</tbody></table></div>` : '<p class="muted">Talyp ýok</p>'}`;
   ana.querySelectorAll("[data-gun]").forEach(b => b.onclick = () => { hasabatGun = +b.dataset.gun; ciz(); });
+}
+
+function iyramazCiz() {
+  const ana = $("#ana");
+  $("#baslik").textContent = "Fakultetiñ iñ Ýaramazy";
+  const bas = hasabatGun === 7 ? gunOnce(6) : sinir(), son = bugun();
+  const gunler = new Set(), liste = [];
+  KURSLAR.forEach(k => db.kurslar[k].forEach(g => {
+    const kayitlar = db.kayit[g.id] || {}, sayac = {};
+    g.ogr.forEach(o => sayac[o.id] = { yok: 0, gija: 0 });
+    Object.keys(kayitlar).filter(t => t >= bas && t <= son).forEach(t => {
+      gunler.add(t); const r = normRec(kayitlar[t]);
+      r.yok.forEach(i => { if (sayac[i]) sayac[i].yok++; });
+      r.gija.forEach(i => { if (sayac[i]) sayac[i].gija++; });
+    });
+    g.ogr.forEach(o => { const c = sayac[o.id];
+      if (c.yok || c.gija) liste.push({ ad: o.ad, et: kursAd(k) + " · " + g.ad, yok: c.yok, gija: c.gija }); });
+  }));
+  liste.sort((a, b) => b.yok - a.yok || b.gija - a.gija);
+  const TOP = 10, gor = iyHepsi ? liste : liste.slice(0, TOP);
+  ana.innerHTML = `
+    <div class="tabs"><button data-gun="7" class="${hasabatGun === 7 ? "on" : ""}">Hepdelik</button><button data-gun="30" class="${hasabatGun === 30 ? "on" : ""}">Aýlyk</button></div>
+    <div class="muted">Bellige alynan günler: ${gunler.size}</div>
+    ${gor.length ? gor.map((x, i) => `<div class="satir ${x.yok ? "bad" : "late"}"><span class="gad"><span>${i + 1}. ${esc(x.ad)}</span><small>${esc(x.et)}</small></span><span class="sagc"><span class="bad">Gelmedi: ${x.yok}</span><span class="lt">Gija galdy: ${x.gija}</span></span></div>`).join("") : '<p class="muted">Ýok</p>'}
+    ${liste.length > TOP ? `<button data-hepsi="1" style="width:100%;margin-top:6px">${iyHepsi ? "Gizle" : "Hemmesi (" + liste.length + ")"}</button>` : ""}`;
+  ana.querySelectorAll("[data-gun]").forEach(b => b.onclick = () => { hasabatGun = +b.dataset.gun; ciz(); });
+  ana.querySelectorAll("[data-hepsi]").forEach(b => b.onclick = () => {
+    const sc = window.scrollY; iyHepsi = !iyHepsi; ciz(); window.scrollTo(0, sc); });
 }
 
 function kursHasabatCiz() {
