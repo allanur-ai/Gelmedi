@@ -9,10 +9,12 @@
 <meta name="apple-mobile-web-app-title" content="Maliýe instituty">
 <style>
   :root { --bg:#f5f6f4; --card:#fff; --fg:#1c1f1d; --muted:#6a706c; --line:#dcdfdb;
-          --accent:#1f5f8b; --accent-fg:#fff; --bad:#b3261e; --bad-bg:#fde8e6; --good:#1e7a46; }
+          --accent:#1f5f8b; --accent-fg:#fff; --bad:#b3261e; --bad-bg:#fde8e6; --good:#1e7a46;
+          --late:#9a5b00; --late-bg:#fff1cc; }
   @media (prefers-color-scheme: dark) {
     :root { --bg:#161817; --card:#202322; --fg:#ecefec; --muted:#9aa19c; --line:#343836;
-            --accent:#6aaede; --accent-fg:#10202c; --bad:#ff8a80; --bad-bg:#3a2321; --good:#6fd39a; }
+            --accent:#6aaede; --accent-fg:#10202c; --bad:#ff8a80; --bad-bg:#3a2321; --good:#6fd39a;
+            --late:#fbbf24; --late-bg:#3a2f12; }
   }
   * { box-sizing: border-box; }
   body { margin:0; background:var(--bg); color:var(--fg); font:16px/1.45 system-ui,sans-serif; }
@@ -28,6 +30,7 @@
   input, textarea { font:inherit; color:var(--fg); background:var(--card); border:1px solid var(--line);
                     border-radius:8px; padding:9px 10px; width:100%; }
   .grid { display:grid; grid-template-columns:1fr 1fr; gap:12px; }
+  .grid .genis { grid-column:1 / -1; }
   .kurs { padding:26px 10px; font-size:20px; font-weight:600; text-align:center; }
   .row { display:flex; gap:8px; align-items:center; margin:8px 0; }
   .item { display:flex; align-items:center; justify-content:space-between; gap:8px; width:100%;
@@ -35,6 +38,11 @@
   .muted { color:var(--muted); font-size:14px; }
   .stu { padding:13px 12px; }
   .stu.abs { background:var(--bad-bg); border-color:var(--bad); color:var(--bad); font-weight:600; }
+  .stu.late { background:var(--late-bg); border-color:var(--late); color:var(--late); font-weight:600; }
+  .srow { display:flex; gap:8px; align-items:center; }
+  .srow .item { flex:1; width:auto; }
+  .gija { width:46px; height:46px; padding:0; font-size:20px; flex:none; }
+  .gija.on { background:var(--late-bg); border-color:var(--late); }
   .bar { position:sticky; bottom:0; background:var(--bg); padding:10px 0; border-top:1px solid var(--line); margin-top:12px; }
   .bar button { width:100%; padding:13px; font-size:17px; }
   .chips { display:flex; flex-wrap:wrap; gap:6px; margin:8px 0; }
@@ -42,12 +50,45 @@
   .chip.on { background:var(--accent); color:var(--accent-fg); border-color:var(--accent); }
   .ok { color:var(--good); }
   .bad { color:var(--bad); }
+  .lt { color:var(--late); }
+  h2 { font-size:17px; margin:18px 0 6px; }
   .sayi { font-weight:700; font-size:18px; white-space:nowrap; }
   .gad { display:flex; flex-direction:column; gap:2px; }
   .gad small { font-size:13px; font-weight:400; }
+  .blok { margin-bottom:10px; }
+  .hasabat { width:100%; font-size:14px; padding:7px 10px; color:var(--accent); }
+  .ust { display:flex; justify-content:flex-end; gap:8px; margin-bottom:10px; }
+  .kicik { padding:4px 10px; font-size:13px; }
+  .panel { background:var(--card); border:1px solid var(--line); border-radius:8px; padding:10px; margin-bottom:12px; }
+  .satir { display:flex; justify-content:space-between; gap:8px; padding:9px 12px; border-radius:8px; margin:5px 0;
+           border:1px solid var(--line); background:var(--card); }
+  .satir small { opacity:.85; text-align:right; }
+  .satir.bad { color:var(--bad); background:var(--bad-bg); border-color:var(--bad); }
+  .satir.late { color:var(--late); background:var(--late-bg); border-color:var(--late); }
   .home { min-height:calc(100vh - 110px); min-height:calc(100dvh - 110px); display:flex; flex-direction:column; }
   .imza { margin-top:auto; padding:24px 0 calc(8px + env(safe-area-inset-bottom, 0px)); text-align:center; font-size:12px; color:var(--muted); }
-  h2 { font-size:17px; margin:18px 0 6px; }
+  .gun { margin:16px 0 4px; }
+  .gun input { width:auto; flex:1; }
+  .acbtn { display:flex; justify-content:space-between; align-items:center; gap:8px; width:100%; margin:14px 0 4px;
+           padding:12px; font-weight:700; text-align:left; background:var(--card); }
+  .acbtn.bad { color:var(--bad); border-color:var(--bad); }
+  .acbtn.late { color:var(--late); border-color:var(--late); }
+  .acsag { font-weight:500; font-size:14px; white-space:nowrap; }
+  .ikon { width:46px; height:46px; padding:0; font-size:20px; flex:none; }
+  .blok .item { -webkit-touch-callout:none; -webkit-user-select:none; user-select:none; }
+  .item.gk { position:relative; padding-top:26px; }
+  .etiket { position:absolute; top:6px; right:12px; font-size:12px; font-weight:500; color:var(--muted); }
+  .ov { position:fixed; inset:0; z-index:50; background:rgba(0,0,0,.45); display:flex; align-items:center; justify-content:center; padding:20px; }
+  .dlg { background:var(--card); color:var(--fg); border-radius:12px; padding:18px; width:100%; max-width:340px; box-shadow:0 8px 30px rgba(0,0,0,.3); }
+  .dlg p { margin:0 0 14px; }
+  .tabs { display:flex; gap:8px; margin:8px 0 12px; }
+  .tabs button { flex:1; }
+  .tabs button.on { background:var(--accent); color:var(--accent-fg); border-color:var(--accent); }
+  .tbl { width:100%; border-collapse:collapse; background:var(--card); }
+  .tbl th, .tbl td { padding:9px 8px; border-bottom:1px solid var(--line); text-align:center; }
+  .tbl th:first-child, .tbl td:first-child { text-align:left; }
+  .tbl td.z { color:var(--muted); }
+  .scroll { overflow-x:auto; }
 </style>
 </head>
 <body>
@@ -56,28 +97,36 @@
 
 <script>
 const KEY = "maliye:v1", GUN_SAYISI = 30;
+const KURSLAR = ["1", "2", "3", "4", "M"];
+const kursAd = k => k === "M" ? "MAGISTR" : k + " KURS";
 let db = yukle();
 let gorunum = { sayfa: "ana" };
-let yoklama = null; // { tarih, yok:Set, duzenle:bool }
+let yoklama = null, ogrPanel = false, panel = null, hasabatGun = 7;
+let yedekGor = false;
+let anaGun = bugun(), acik = { yok: false, gija: false }, kursHepsi = { yok: false, gija: false };
 
 function yukle() {
   let d;
   try { d = JSON.parse(localStorage.getItem(KEY)); } catch (e) {}
-  if (!d || !d.kurslar) d = { kurslar: { 1: [], 2: [], 3: [], 4: [] }, kayit: {} };
+  if (!d || typeof d !== "object") d = {};
+  if (!d.kurslar) d.kurslar = {};
+  KURSLAR.forEach(k => { if (!Array.isArray(d.kurslar[k])) d.kurslar[k] = []; });
+  if (!d.kayit) d.kayit = {};
   eskiSil(d);
   return d;
 }
 function kaydetDb() {
   eskiSil(db);
   try { localStorage.setItem(KEY, JSON.stringify(db)); }
-  catch (e) { alert("Ýatda saklap bolmady: brauzeriň ammary ýapyk bolmagy mümkin."); }
+  catch (e) { bildir("Ýatda saklap bolmady: brauzeriň ammary ýapyk bolmagy mümkin."); }
 }
 function tarihStr(d) {
   const z = n => String(n).padStart(2, "0");
   return d.getFullYear() + "-" + z(d.getMonth() + 1) + "-" + z(d.getDate());
 }
+function gunOnce(n) { const d = new Date(); d.setDate(d.getDate() - n); return tarihStr(d); }
 function bugun() { return tarihStr(new Date()); }
-function sinir() { const d = new Date(); d.setDate(d.getDate() - GUN_SAYISI); return tarihStr(d); }
+function sinir() { return gunOnce(GUN_SAYISI); }
 function eskiSil(d) { // 30 günden eski kayıtları sil
   const s = sinir();
   for (const g in d.kayit) {
@@ -85,72 +134,215 @@ function eskiSil(d) { // 30 günden eski kayıtları sil
     if (!Object.keys(d.kayit[g]).length) delete d.kayit[g];
   }
 }
+// Eski kayıt (sadece gelmeyenlerin listesi) ve yeni kayıt ({yok, gija}) ikisini de okur
+function normRec(r) {
+  if (Array.isArray(r)) return { yok: r, gija: [] };
+  return { yok: (r && r.yok) || [], gija: (r && r.gija) || [] };
+}
 const id = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[c]));
 const grup = () => db.kurslar[gorunum.kurs].find(g => g.id === gorunum.grup);
 const $ = s => document.querySelector(s);
 
+// Sayfanın içinde onay/bildiri penceresi (confirm ve alert bazı görüntüleyicilerde çıkmaz)
+function dialog(mesaj, dugmeler) {
+  return new Promise(res => {
+    const ov = document.createElement("div"); ov.className = "ov";
+    ov.innerHTML = '<div class="dlg" role="dialog" aria-modal="true"><p></p><div class="row" style="justify-content:flex-end;margin-bottom:0"></div></div>';
+    ov.querySelector("p").textContent = mesaj;
+    const bar = ov.querySelector(".row"), t0 = Date.now();
+    dugmeler.forEach(([ad, deger, cls]) => {
+      const b = document.createElement("button"); b.textContent = ad; if (cls) b.className = cls;
+      b.onclick = () => { if (Date.now() - t0 < 450) return; ov.remove(); res(deger); };
+      bar.appendChild(b);
+    });
+    document.body.appendChild(ov);
+  });
+}
+const onayla = m => dialog(m, [["Ýok", false], ["Hawa", true, "primary"]]);
+const bildir = m => dialog(m, [["Bolýar", true, "primary"]]);
+
 function bugunDurum(g) {
   const toplam = g.ogr.length, k = (db.kayit[g.id] || {})[bugun()];
   if (!k) return { kayit: false, toplam };
-  const yokAd = g.ogr.filter(o => k.includes(o.id)).map(o => o.ad);
-  return { kayit: true, toplam, yok: yokAd.length, gelen: toplam - yokAd.length, adlar: yokAd };
+  const r = normRec(k);
+  const yokAd = g.ogr.filter(o => r.yok.includes(o.id)).map(o => o.ad);
+  const gijaAd = g.ogr.filter(o => r.gija.includes(o.id)).map(o => o.ad);
+  return { kayit: true, toplam, yok: yokAd.length, gelen: toplam - yokAd.length, adlar: yokAd, gijaAdlar: gijaAd };
 }
 
-let ogrPanel = false;
-function git(g) { gorunum = g; yoklama = null; ogrPanel = false; ciz(); window.scrollTo(0, 0); }
+function git(g) { gorunum = g; yoklama = null; ogrPanel = false; panel = null; hasabatGun = 7; kursHepsi = { yok: false, gija: false };
+  if (g.sayfa === "ana") { anaGun = bugun(); acik = { yok: false, gija: false }; } ciz(); window.scrollTo(0, 0); }
 
 function ciz() {
-  const ana = $("#ana"), geri = $("#geri"), bas = $("#baslik");
-  geri.hidden = gorunum.sayfa === "ana";
-  if (gorunum.sayfa === "ana") {
-    bas.textContent = "Maliýe instituty";
-    ana.innerHTML = '<div class="home"><div class="grid">' + [1,2,3,4].map(k =>
-      `<button class="kurs" data-kurs="${k}">${k} KURS<div class="muted">${db.kurslar[k].length} topar</div></button>`).join("") + '</div><div class="imza">Directed by: Allanur</div></div>';
-    ana.querySelectorAll("[data-kurs]").forEach(b => b.onclick = () => git({ sayfa: "kurs", kurs: b.dataset.kurs }));
-  } else if (gorunum.sayfa === "kurs") {
-    bas.textContent = gorunum.kurs + " KURS";
-    const list = db.kurslar[gorunum.kurs];
-    ana.innerHTML = `<div class="row"><input id="yeni" placeholder="Täze topar adyny giriziñ"><button class="primary" id="ekle">Goş</button></div>` +
-      (list.length ? "" : '<p class="muted">Häzirlikçe topar ýok, Ýokarydan goşuñ</p>') +
-      list.map(g => {
-        const d = bugunDurum(g);
-        const sag = (d.kayit && d.toplam > 0)
-          ? `<span class="sayi"><span class="ok">${d.gelen}</span>${d.yok ? ` <span class="bad">-${d.yok}</span>` : ""}</span>`
-          : `<span class="muted">${d.toplam} Talyp</span>`;
-        const adlar = (d.kayit && d.yok) ? `<small class="bad">Gelmedi: ${esc(d.adlar.join(", "))}</small>` : "";
-        return `<div class="row"><button class="item" data-g="${g.id}"><span class="gad"><span>${esc(g.ad)}</span>${adlar}</span>${sag}</button><button data-sil="${g.id}" aria-label="Topary poz">✕</button></div>`;
-      }).join("");
-    const ekle = () => { const v = $("#yeni").value.trim(); if (!v) return;
-      list.push({ id: id(), ad: v, ogr: [] }); kaydetDb(); ciz(); };
-    $("#ekle").onclick = ekle; $("#yeni").onkeydown = e => { if (e.key === "Enter") ekle(); };
-    ana.querySelectorAll("[data-g]").forEach(b => b.onclick = () => git({ sayfa: "grup", kurs: gorunum.kurs, grup: b.dataset.g }));
-    ana.querySelectorAll("[data-sil]").forEach(b => b.onclick = () => {
-      const g = list.find(x => x.id === b.dataset.sil);
-      if (confirm(`"${g.ad}" topary we onuň ähli ýazgylary pozulsynmy?`)) {
+  $("#geri").hidden = gorunum.sayfa === "ana";
+  if (gorunum.sayfa === "ana") anaCiz();
+  else if (gorunum.sayfa === "kurs") kursCiz();
+  else if (gorunum.sayfa === "hasabat") hasabatCiz();
+  else if (gorunum.sayfa === "kurshasabat") kursHasabatCiz();
+  else grupCiz();
+}
+
+/* ---------- Ana ekran ---------- */
+function yedekMetni() {
+  return JSON.stringify({ app: "maliye", v: 1, kurslar: db.kurslar });
+}
+function anaCiz() {
+  const ana = $("#ana");
+  $("#baslik").textContent = "Maliýe instituty";
+  const yokList = [], gijaList = [];
+  KURSLAR.forEach(k => db.kurslar[k].forEach(g => {
+    const r = (db.kayit[g.id] || {})[anaGun];
+    if (!r) return;
+    const n = normRec(r), et = kursAd(k) + " · " + g.ad;
+    g.ogr.forEach(o => {
+      if (n.yok.includes(o.id)) yokList.push({ ad: o.ad, et });
+      else if (n.gija.includes(o.id)) gijaList.push({ ad: o.ad, et });
+    });
+  }));
+  const tarihGoster = t => t.slice(8) + "." + t.slice(5, 7) + "." + t.slice(0, 4);
+  const ONIZLEME = 3;
+  const blok = (anahtar, baslik, arr, cls) => {
+    const ac = acik[anahtar], daha = arr.length > ONIZLEME, gor = ac ? arr : arr.slice(0, ONIZLEME);
+    return `<button class="acbtn ${cls}" data-ac="${anahtar}" aria-expanded="${ac}"><span>${baslik} (${arr.length})</span><span class="acsag">${tarihGoster(anaGun)}${daha ? (ac ? " ▲" : " ▼") : ""}</span></button>` +
+      (arr.length ? gor.map(x => `<div class="satir ${cls}"><span>${esc(x.ad)}</span><small>${esc(x.et)}</small></div>`).join("") : '<div class="muted" style="margin:6px 2px">Ýok</div>') +
+      (daha && !ac ? `<div class="muted" style="margin:4px 2px">+${arr.length - ONIZLEME}</div>` : "");
+  };
+  let panelHtml = "";
+  if (panel === "yedek") panelHtml = `<div class="panel">${yedekGor ? '<textarea id="yedekMetin" rows="5" readonly></textarea>' : ""}
+    <div class="row" style="margin:0"><button class="primary" id="kopyala">Göçür</button><span class="muted" id="msg"></span></div></div>`;
+  if (panel === "geri") panelHtml = `<div class="panel"><textarea id="geriMetin" rows="5" placeholder="Ätiýaçlyk tekstini goýuñ"></textarea>
+    <div class="row"><button class="primary" id="gaytarBtn">Gaýtar</button><span class="muted" id="msg"></span></div></div>`;
+  ana.innerHTML = `<div class="home">
+    <div class="ust"><button class="kicik" id="yedekBtn">Ätiýaçlyk</button><button class="kicik" id="geriBtn">Gaýtar</button></div>
+    ${panelHtml}
+    <div class="grid">${KURSLAR.map(k =>
+      `<button class="kurs ${k === "M" ? "genis" : ""}" data-kurs="${k}">${kursAd(k)}<div class="muted">${db.kurslar[k].length} topar</div></button>`).join("")}</div>
+    <div class="row gun"><label for="anaGun" class="muted">Sene</label><input type="date" id="anaGun" value="${anaGun}" min="${sinir()}" max="${bugun()}">${anaGun !== bugun() ? '<button class="kicik" id="bugunBtn">Bu gün</button>' : ""}</div>
+    ${blok("yok", "Gelmedikler", yokList, "bad")}
+    ${blok("gija", "Gija galanlar", gijaList, "late")}
+    <div class="imza">Directed by: Allanur</div></div>`;
+
+  ana.querySelectorAll("[data-kurs]").forEach(b => b.onclick = () => git({ sayfa: "kurs", kurs: b.dataset.kurs }));
+  ana.querySelectorAll("[data-ac]").forEach(b => b.onclick = () => {
+    const sc = window.scrollY; acik[b.dataset.ac] = !acik[b.dataset.ac]; ciz(); window.scrollTo(0, sc); });
+  $("#anaGun").onchange = e => { if (e.target.value) { anaGun = e.target.value; ciz(); } };
+  const bb = $("#bugunBtn"); if (bb) bb.onclick = () => { anaGun = bugun(); ciz(); };
+  $("#yedekBtn").onclick = () => { panel = panel === "yedek" ? null : "yedek"; yedekGor = false; ciz(); };
+  $("#geriBtn").onclick = () => { panel = panel === "geri" ? null : "geri"; ciz(); };
+  const msg = t => { const m = $("#msg"); if (m) m.textContent = t; };
+  if (panel === "yedek") {
+    if (yedekGor) { const ta = $("#yedekMetin"); ta.value = yedekMetni(); ta.focus(); ta.select(); }
+    $("#kopyala").onclick = async () => {
+      const metin = yedekMetni();
+      try { await navigator.clipboard.writeText(metin); msg("Göçürildi"); return; } catch (e) {}
+      // Eski yöntem: görünmeyen kutudan kopyala
+      const ta = document.createElement("textarea");
+      ta.value = metin; ta.setAttribute("readonly", "");
+      ta.style.cssText = "position:fixed;left:-9999px;top:0;opacity:0";
+      document.body.appendChild(ta); ta.select();
+      try { ta.setSelectionRange(0, metin.length); } catch (e) {}
+      let ok = false; try { ok = document.execCommand("copy"); } catch (e) {}
+      ta.remove();
+      if (ok) msg("Göçürildi");
+      else { yedekGor = true; ciz(); msg("Tekste basyp göçüriñ"); }
+    };
+  }
+  if (panel === "geri") {
+    $("#gaytarBtn").onclick = async () => {
+      let o; try { o = JSON.parse($("#geriMetin").value.trim()); } catch (e) {}
+      if (!o || o.app !== "maliye" || !o.kurslar) { msg("Ätiýaçlyk nädogry"); return; }
+      if (!(await onayla("Häzirki toparlar we talyplar çalşyrylar. Dowam edýärsiňizmi?"))) return;
+      const yeni = {};
+      KURSLAR.forEach(k => {
+        const gl = Array.isArray(o.kurslar[k]) ? o.kurslar[k] : [];
+        yeni[k] = gl.map(g => ({ id: String(g.id || id()), ad: String(g.ad || ""),
+          ogr: (Array.isArray(g.ogr) ? g.ogr : []).map(s => ({ id: String(s.id || id()), ad: String(s.ad || "") })) }));
+      });
+      db.kurslar = yeni;
+      const var_ = new Set();
+      KURSLAR.forEach(k => yeni[k].forEach(g => var_.add(g.id)));
+      for (const gid in db.kayit) if (!var_.has(gid)) delete db.kayit[gid];
+      kaydetDb(); panel = null; ciz(); bildir("Gaýtaryldy");
+    };
+  }
+}
+
+/* ---------- Kurs ekranı ---------- */
+// Basılı tutma: 0,7 saniye basılı tutulursa fn çalışır, sonraki tıklama yok sayılır (el._uzun)
+function uzunBas(el, fn) {
+  let t = null;
+  const basla = () => { el._uzun = false; clearTimeout(t); t = setTimeout(() => { el._uzun = true; fn(); }, 700); };
+  const dur = () => clearTimeout(t);
+  el.addEventListener("touchstart", basla, { passive: true });
+  el.addEventListener("touchend", dur);
+  el.addEventListener("touchmove", dur);
+  el.addEventListener("touchcancel", dur);
+  el.addEventListener("mousedown", basla);
+  el.addEventListener("mouseup", dur);
+  el.addEventListener("mouseleave", dur);
+  el.addEventListener("contextmenu", e => e.preventDefault());
+}
+
+function kursCiz() {
+  const ana = $("#ana");
+  $("#baslik").textContent = kursAd(gorunum.kurs);
+  const list = db.kurslar[gorunum.kurs];
+  ana.innerHTML = `<div class="row"><input id="yeni" placeholder="Täze topar adyny giriziñ"><button class="primary" id="ekle">Goş</button></div>
+    <button class="primary" id="kursHasabat" style="width:100%;margin:2px 0 10px">📊 Aýlyk we Hepdelik hasabat</button>` +
+    (list.length ? "" : '<p class="muted">Häzirlikçe topar ýok, Ýokarydan goşuñ</p>') +
+    list.map(g => {
+      const d = bugunDurum(g);
+      const sag = (d.kayit && d.toplam > 0)
+        ? `<span class="sayi"><span class="ok">${d.gelen}</span>${d.yok ? ` <span class="bad">-${d.yok}</span>` : ""}</span>`
+        : "";
+      const adlar = (d.kayit && d.yok) ? `<small class="bad">Gelmedi: ${esc(d.adlar.join(", "))}</small>` : "";
+      const gj = (d.kayit && d.gijaAdlar.length) ? `<small class="lt">Gija galdy: ${esc(d.gijaAdlar.join(", "))}</small>` : "";
+      return `<div class="row blok"><button class="item gk" data-g="${g.id}"><span class="etiket">Topar sany: ${d.toplam}</span><span class="gad"><span>${esc(g.ad)}</span>${adlar}${gj}</span>${sag}</button><button class="ikon" data-h="${g.id}" aria-label="Hasabat">📊</button></div>`;
+    }).join("") + (list.length ? '<p class="muted" style="text-align:center">Pozmak üçin topary uzak basyñ</p>' : "");
+  const ekle = () => { const v = $("#yeni").value.trim(); if (!v) return;
+    list.push({ id: id(), ad: v, ogr: [] }); kaydetDb(); ciz(); };
+  $("#ekle").onclick = ekle; $("#yeni").onkeydown = e => { if (e.key === "Enter") ekle(); };
+  ana.querySelectorAll("[data-g]").forEach(b => {
+    uzunBas(b, async () => {
+      const g = list.find(x => x.id === b.dataset.g);
+      if (g && await onayla(`"${g.ad}" topary we onuň ähli ýazgylary pozulsynmy?`)) {
         db.kurslar[gorunum.kurs] = list.filter(x => x !== g); delete db.kayit[g.id]; kaydetDb(); ciz(); }
     });
-  } else {
-    grupCiz();
-  }
+    b.onclick = () => { if (b._uzun) { b._uzun = false; return; } git({ sayfa: "grup", kurs: gorunum.kurs, grup: b.dataset.g }); };
+  });
+  ana.querySelectorAll("[data-h]").forEach(b => b.onclick = () => git({ sayfa: "hasabat", kurs: gorunum.kurs, grup: b.dataset.h }));
+  $("#kursHasabat").onclick = () => git({ sayfa: "kurshasabat", kurs: gorunum.kurs });
+}
+
+/* ---------- Yoklama ekranı ---------- */
+function tarihAc(g, tarih) {
+  const kayit = (db.kayit[g.id] || {})[tarih];
+  const var_ = new Set(g.ogr.map(o => o.id));
+  const r = normRec(kayit);
+  return { tarih, yok: new Set(r.yok.filter(i => var_.has(i))), gija: new Set(r.gija.filter(i => var_.has(i))), kayitli: !!kayit };
 }
 
 function grupCiz() {
   const g = grup(), ana = $("#ana");
-  $("#baslik").textContent = gorunum.kurs + " KURS · " + g.ad;
+  $("#baslik").textContent = kursAd(gorunum.kurs) + " · " + g.ad;
   if (!yoklama) yoklama = tarihAc(g, bugun());
   const y = yoklama, kayitlar = (db.kayit[g.id] || {}), tarihler = Object.keys(kayitlar).sort().reverse();
-  const yokSay = y.yok.size;
+  const yokSay = y.yok.size, gijaSay = y.gija.size;
   ana.innerHTML = `
     <div class="row"><label for="tarih" class="muted">Sene</label>
       <input type="date" id="tarih" value="${y.tarih}" min="${sinir()}" max="${bugun()}"></div>
     ${tarihler.length ? '<div class="muted">Bellige alynan günler:</div><div class="chips">' + tarihler.map(t =>
-      `<button class="chip ${t === y.tarih ? "on" : ""}" data-t="${t}">${t.slice(8)}.${t.slice(5,7)} (${kayitlar[t].length})</button>`).join("") + "</div>" : ""}
+      `<button class="chip ${t === y.tarih ? "on" : ""}" data-t="${t}">${t.slice(8)}.${t.slice(5,7)} (${normRec(kayitlar[t]).yok.length})</button>`).join("") + "</div>" : ""}
     <h2>Talyp sanawy <span class="muted">${y.kayitli ? '· <span class="ok">Ýatda saklandy</span>' : "· Ýatda saklanylmady"}</span></h2>
     ${g.ogr.length ? '<div class="muted">Gelmedik talybyn üssüne basyñ.</div>' : '<p class="muted">Ilki bilen talyp goşuñ (aşakda).</p>'}
-    <div id="liste">${g.ogr.map((o, i) =>
-      `<button class="item stu ${y.yok.has(o.id) ? "abs" : ""}" data-o="${o.id}"><span>${i + 1}. ${esc(o.ad)}</span><span>${y.yok.has(o.id) ? "Gelmedi" : ""}</span></button>`).join("")}</div>
-    ${g.ogr.length ? `<div class="bar"><button class="primary" id="kaydet">Ýatda sakla · ${yokSay} Talyp gelmedi</button></div>` : ""}
+    <div id="liste">${g.ogr.map((o, i) => {
+      const yo = y.yok.has(o.id), gi = y.gija.has(o.id);
+      const cls = yo ? "abs" : gi ? "late" : "", et = yo ? "Gelmedi" : gi ? "Gija galdy" : "";
+      const ikon = (yo || gi) ? `<button class="gija ${gi ? "on" : ""}" data-gi="${o.id}" aria-label="Gija galdy">🕒</button>` : "";
+      return `<div class="srow"><button class="item stu ${cls}" data-o="${o.id}"><span>${i + 1}. ${esc(o.ad)}</span><span>${et}</span></button>${ikon}</div>`;
+    }).join("")}</div>
+    ${g.ogr.length ? `<div class="bar"><button class="primary" id="kaydet">Ýatda sakla · ${yokSay} Talyp gelmedi${gijaSay ? " · " + gijaSay + " Gija galdy" : ""}</button></div>` : ""}
     ${yokSay ? `<h2>Gelmedik talyplar <span class="muted">(${yokSay})</span></h2>` + g.ogr.filter(o => y.yok.has(o.id)).map(o =>
       `<div class="row"><span style="flex:1" class="bad">${esc(o.ad)}</span><button data-ge="${o.id}" aria-label="Geldi">✕</button></div>`).join("") : ""}
     <div class="row" style="margin-top:18px"><button id="ogrAc" style="width:100%;padding:12px">${ogrPanel ? "Talyp goş ▲ (gizle)" : "Talyp goş"}</button></div>
@@ -158,17 +350,21 @@ function grupCiz() {
     <div class="row"><button class="primary" id="ogrEkle">Talyp goş</button></div>
     ${g.ogr.map(o => `<div class="row"><span style="flex:1">${esc(o.ad)}</span><button data-os="${o.id}" aria-label="Sil">✕</button></div>`).join("")}` : ""}`;
 
+  const tazele = () => { const sc = window.scrollY; y.kayitli = false; ciz(); window.scrollTo(0, sc); };
   $("#tarih").onchange = e => { if (e.target.value) { yoklama = tarihAc(g, e.target.value); ciz(); } };
   ana.querySelectorAll("[data-t]").forEach(b => b.onclick = () => { yoklama = tarihAc(g, b.dataset.t); ciz(); });
   ana.querySelectorAll("[data-o]").forEach(b => b.onclick = () => {
-    const sc = window.scrollY;
-    y.yok.has(b.dataset.o) ? y.yok.delete(b.dataset.o) : y.yok.add(b.dataset.o);
-    y.kayitli = false; ciz(); window.scrollTo(0, sc); });
-  ana.querySelectorAll("[data-ge]").forEach(b => b.onclick = () => {
-    y.yok.delete(b.dataset.ge); y.kayitli = false; ciz(); });
+    const i = b.dataset.o;
+    if (y.yok.has(i) || y.gija.has(i)) { y.yok.delete(i); y.gija.delete(i); } else y.yok.add(i);
+    tazele(); });
+  ana.querySelectorAll("[data-gi]").forEach(b => b.onclick = () => {
+    const i = b.dataset.gi;
+    if (y.gija.has(i)) { y.gija.delete(i); y.yok.add(i); } else { y.yok.delete(i); y.gija.add(i); }
+    tazele(); });
+  ana.querySelectorAll("[data-ge]").forEach(b => b.onclick = () => { y.yok.delete(b.dataset.ge); tazele(); });
   const k = $("#kaydet");
   if (k) k.onclick = () => {
-    (db.kayit[g.id] = db.kayit[g.id] || {})[y.tarih] = [...y.yok];
+    (db.kayit[g.id] = db.kayit[g.id] || {})[y.tarih] = { yok: [...y.yok], gija: [...y.gija] };
     kaydetDb(); y.kayitli = true; ciz(); };
   $("#ogrAc").onclick = () => { ogrPanel = !ogrPanel; ciz(); };
   const ekleBtn = $("#ogrEkle");
@@ -176,19 +372,72 @@ function grupCiz() {
     const satirlar = $("#toplu").value.split("\n").map(s => s.trim()).filter(Boolean);
     if (!satirlar.length) return;
     satirlar.forEach(ad => g.ogr.push({ id: id(), ad })); kaydetDb(); ciz(); };
-  ana.querySelectorAll("[data-os]").forEach(b => b.onclick = () => {
+  ana.querySelectorAll("[data-os]").forEach(b => b.onclick = async () => {
     const o = g.ogr.find(x => x.id === b.dataset.os);
-    if (confirm(`"${o.ad}" pozulsynmy?`)) { g.ogr = g.ogr.filter(x => x !== o); yoklama = tarihAc(g, y.tarih); kaydetDb(); ciz(); } });
+    if (await onayla(`"${o.ad}" pozulsynmy?`)) { g.ogr = g.ogr.filter(x => x !== o); yoklama = tarihAc(g, y.tarih); kaydetDb(); ciz(); } });
 }
 
-function tarihAc(g, tarih) {
-  const kayit = (db.kayit[g.id] || {})[tarih];
-  const var_ = new Set(g.ogr.map(o => o.id));
-  return { tarih, yok: new Set((kayit || []).filter(i => var_.has(i))), kayitli: !!kayit };
+/* ---------- Hasabat ekranı ---------- */
+function hasabatCiz() {
+  const g = grup(), ana = $("#ana");
+  $("#baslik").textContent = "Hasabat · " + g.ad;
+  const bas = hasabatGun === 7 ? gunOnce(6) : sinir(), son = bugun();
+  const kayitlar = db.kayit[g.id] || {};
+  const tarihler = Object.keys(kayitlar).filter(t => t >= bas && t <= son);
+  const sayac = {};
+  g.ogr.forEach(o => sayac[o.id] = { yok: 0, gija: 0 });
+  tarihler.forEach(t => { const r = normRec(kayitlar[t]);
+    r.yok.forEach(i => { if (sayac[i]) sayac[i].yok++; });
+    r.gija.forEach(i => { if (sayac[i]) sayac[i].gija++; }); });
+  const satirlar = g.ogr.map((o, i) => ({ ad: o.ad, i, ...sayac[o.id] }))
+    .sort((a, b) => (b.yok + b.gija) - (a.yok + a.gija) || a.i - b.i);
+  ana.innerHTML = `
+    <div class="tabs"><button data-gun="7" class="${hasabatGun === 7 ? "on" : ""}">Hepdelik</button><button data-gun="30" class="${hasabatGun === 30 ? "on" : ""}">Aýlyk</button></div>
+    <div class="muted">Bellige alynan günler: ${tarihler.length}</div>
+    ${g.ogr.length ? `<div class="scroll"><table class="tbl"><thead><tr><th>Talyp</th><th class="bad">Gelmedi</th><th class="lt">Gija galdy</th></tr></thead><tbody>` +
+      satirlar.map(s => `<tr><td>${esc(s.ad)}</td><td class="${s.yok ? "bad" : "z"}">${s.yok}</td><td class="${s.gija ? "lt" : "z"}">${s.gija}</td></tr>`).join("") +
+      `</tbody></table></div>` : '<p class="muted">Talyp ýok</p>'}`;
+  ana.querySelectorAll("[data-gun]").forEach(b => b.onclick = () => { hasabatGun = +b.dataset.gun; ciz(); });
 }
 
-$("#geri").onclick = () => git(gorunum.sayfa === "grup" ? { sayfa: "kurs", kurs: gorunum.kurs } : { sayfa: "ana" });
+function kursHasabatCiz() {
+  const ana = $("#ana");
+  $("#baslik").textContent = "Hasabat · " + kursAd(gorunum.kurs);
+  const bas = hasabatGun === 7 ? gunOnce(6) : sinir(), son = bugun();
+  const gunler = new Set(), yokL = [], gijaL = [];
+  db.kurslar[gorunum.kurs].forEach(g => {
+    const kayitlar = db.kayit[g.id] || {}, sayac = {};
+    g.ogr.forEach(o => sayac[o.id] = { yok: 0, gija: 0 });
+    Object.keys(kayitlar).filter(t => t >= bas && t <= son).forEach(t => {
+      gunler.add(t); const r = normRec(kayitlar[t]);
+      r.yok.forEach(i => { if (sayac[i]) sayac[i].yok++; });
+      r.gija.forEach(i => { if (sayac[i]) sayac[i].gija++; });
+    });
+    g.ogr.forEach(o => { const c = sayac[o.id];
+      if (c.yok) yokL.push({ ad: o.ad, topar: g.ad, n: c.yok });
+      if (c.gija) gijaL.push({ ad: o.ad, topar: g.ad, n: c.gija }); });
+  });
+  const sirala = a => a.sort((x, y) => y.n - x.n);
+  const TOP = 10;
+  const blok = (anahtar, baslik, arr, cls) => {
+    const hepsi = kursHepsi[anahtar], gor = hepsi ? arr : arr.slice(0, TOP);
+    return `<h2 class="${cls === "bad" ? "bad" : "lt"}">${baslik} (${arr.length})</h2>` +
+      (gor.length ? gor.map(x => `<div class="satir ${cls}"><span class="gad"><span>${esc(x.ad)}</span><small>${esc(x.topar)}</small></span><span class="sayi">${x.n}</span></div>`).join("") : '<div class="muted">Ýok</div>') +
+      (arr.length > TOP ? `<button data-hepsi="${anahtar}" style="width:100%;margin-top:6px">${hepsi ? "Gizle" : "Hemmesi (" + arr.length + ")"}</button>` : "");
+  };
+  ana.innerHTML = `
+    <div class="tabs"><button data-gun="7" class="${hasabatGun === 7 ? "on" : ""}">Hepdelik</button><button data-gun="30" class="${hasabatGun === 30 ? "on" : ""}">Aýlyk</button></div>
+    <div class="muted">Bellige alynan günler: ${gunler.size}</div>
+    ${blok("yok", "Iň köp gelmedikler", sirala(yokL), "bad")}
+    ${blok("gija", "Iň köp Gija galanlar", sirala(gijaL), "late")}`;
+  ana.querySelectorAll("[data-gun]").forEach(b => b.onclick = () => { hasabatGun = +b.dataset.gun; ciz(); });
+  ana.querySelectorAll("[data-hepsi]").forEach(b => b.onclick = () => {
+    const sc = window.scrollY; kursHepsi[b.dataset.hepsi] = !kursHepsi[b.dataset.hepsi]; ciz(); window.scrollTo(0, sc); });
+}
+
+$("#geri").onclick = () => git(gorunum.sayfa === "grup" || gorunum.sayfa === "hasabat" || gorunum.sayfa === "kurshasabat" ? { sayfa: "kurs", kurs: gorunum.kurs } : { sayfa: "ana" });
 ciz();
+if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
 if ("serviceWorker" in navigator) { window.addEventListener("load", () => navigator.serviceWorker.register("sw.js").catch(() => {})); }
 </script>
 </body>
