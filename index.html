@@ -318,7 +318,7 @@ function anaCiz() {
     ${dekanHtml}
     ${blok("yok", "Gelmedikler", yokList, "bad")}
     ${blok("gija", "Gija galanlar", gijaList, "late")}
-    <div class="imza">Directed by: Allanur · v22</div></div>`;
+    <div class="imza">Directed by: Allanur · v23</div></div>`;
 
   ana.querySelectorAll("[data-kurs]").forEach(b => b.onclick = () => git({ sayfa: "kurs", kurs: b.dataset.kurs }));
   $("#iyBtn").onclick = () => git({ sayfa: "iyramaz" });
@@ -701,7 +701,7 @@ function carelerCiz() {
       ${KURSLAR.filter(k => db.kurslar[k].length).map(k => {
         const gl = db.kurslar[k], hemmesi = gl.every(g => careForm.sec.has(g.id));
         return `<div class="row" style="justify-content:space-between;margin:14px 0 0"><b>${kursAd(k)}</b><button class="kicik" data-kh="${k}">${hemmesi ? "Hiç biri" : "Hemmesi"}</button></div>
-        <div class="chips">${gl.map(g => `<button class="chip cchip ${careForm.sec.has(g.id) ? "on" : ""}" data-cg="${g.id}" aria-pressed="${careForm.sec.has(g.id)}">${esc(g.ad)} <span style="opacity:.75">(${g.ogr.length})</span></button>`).join("")}</div>`;
+        <div class="chips">${gl.map(g => `<button class="chip cchip ${careForm.sec.has(g.id) ? "on" : ""}" data-cg="${g.id}" aria-pressed="${careForm.sec.has(g.id)}">${esc(g.ad)}</button>`).join("")}</div>`;
       }).join("") || '<p class="muted">Ilki bilen toparlary goşuň</p>'}
       <div class="muted" id="msg" style="min-height:22px;margin-top:10px"></div>
       <button class="primary" id="careBasla" style="width:100%;padding:13px;font-size:17px">Başlat${sg.length ? " · " + sg.length + " topar, " + sT + " talyp" : ""}</button></div>`;
