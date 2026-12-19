@@ -28,6 +28,7 @@
   button { font:inherit; border:1px solid var(--line); background:var(--card); color:var(--fg);
            border-radius:8px; padding:8px 12px; cursor:pointer; }
   button.primary { background:var(--accent); color:var(--accent-fg); border-color:var(--accent); }
+  button:disabled { opacity:.3; cursor:default; }
   button:focus-visible, input:focus-visible, textarea:focus-visible { outline:2px solid var(--accent); outline-offset:2px; }
   input, textarea { font:inherit; color:var(--fg); background:var(--card); border:1px solid var(--line);
                     border-radius:8px; padding:9px 10px; width:100%; }
@@ -60,7 +61,20 @@
   .gad small { font-size:13px; font-weight:400; }
   .blok { margin-bottom:10px; }
   .hasabat { width:100%; font-size:14px; padding:7px 10px; color:var(--accent); }
-  .ust { display:flex; flex-wrap:wrap; justify-content:flex-end; gap:8px; margin-bottom:10px; }
+  .ust { display:grid; grid-template-columns:minmax(0,1fr) auto; gap:8px; align-items:stretch; margin-bottom:10px; }
+  .ustbtn { display:flex; flex-direction:column; gap:8px; }
+  .ustbtn .r2 { display:flex; gap:8px; }
+  .ustbtn .r2 button { flex:1; }
+  .grafkart { display:flex; flex-direction:column; gap:2px; text-align:left; padding:6px 8px; min-width:0; overflow:hidden; }
+  .grafkart .gb { display:flex; justify-content:space-between; gap:6px; font-size:11px; font-weight:600; white-space:nowrap; }
+  .grafkart svg { flex:1; width:100%; min-height:28px; display:block; }
+  .gline { fill:none; stroke-width:2; stroke-linejoin:round; stroke-linecap:round; vector-effect:non-scaling-stroke; }
+  .gline.y { stroke:var(--bad); } .gline.g { stroke:var(--late); }
+  .gdot.y { fill:var(--bad); } .gdot.g { fill:var(--late); }
+  .gridl { stroke:var(--line); stroke-width:1; }
+  .gtxt { fill:var(--muted); font-size:9px; }
+  .gpanel svg { width:100%; height:auto; display:block; }
+  .gpanel .gsat { font-size:14px; margin:6px 0 0; }
   .kicik { padding:4px 10px; font-size:13px; }
   .panel { background:var(--card); border:1px solid var(--line); border-radius:8px; padding:10px; margin-bottom:12px; }
   .satir { display:flex; justify-content:space-between; gap:8px; padding:9px 12px; border-radius:8px; margin:5px 0;
@@ -136,12 +150,14 @@ const KURSLAR = ["1", "2", "3", "4", "M"];
 const kursAd = k => k === "M" ? "MAGISTR" : k + " KURS";
 let db = yukle();
 let gorunum = { sayfa: "ana" };
-let yoklama = null, ogrPanel = false, panel = null, hasabatGun = 7;
+let yoklama = null, ogrPanel = false, panel = null, hasabatGun = 7, hasabatOfs = 0;
 let yedekGor = false, iyHepsi = false, gozlegMetin = "", acikOgr = new Set();
 let careTaslak = {}, careAcik = new Set(), careTaslakId = null, careDekan = false, careDekanSecim = "yok";
 let careGoz = false, careGozMetin = "";
 let careAc = false, careForm = { ad: "", sec: new Set() };
 let anaGun = bugun(), acik = { yok: false, gija: false }, kursHepsi = { yok: false, gija: false };
+let grafAc = false, grafGun = 7, grafOfs = 0;
+let gunAc = false, gunAy = ""; // topar sahypasynda: aýlyk ýazgylar paneli
 
 function yukle() {
   let d;
@@ -168,6 +184,35 @@ function bugun() { return tarihStr(new Date()); }
 function sinir() { return gunOnce(GUN_SAYISI); }
 // Hasabat aralığı: 7 = son 7 gün, 30 = son 30 gün, diğeri = saklanan tüm günler (1 yıl)
 const araBas = n => n === 7 ? gunOnce(6) : n === 30 ? gunOnce(29) : sinir();
+// Takvime görä aralyk: 7 = Duşenbe–Şenbe (Ýekşenbe okuw ýok, Duşenbe täze hepde başlaýar),
+// 30 = aýyň 1-i … soňky güni, 365 = saklanan ähli günler. ofs: 0 = häzirki, -1 = öňki, ...
+const AYLAR = ["Ýanwar","Fewral","Mart","Aprel","Maý","Iýun","Iýul","Awgust","Sentýabr","Oktýabr","Noýabr","Dekabr"];
+function aralik(n, ofs) {
+  ofs = ofs || 0;
+  const t = new Date(); t.setHours(12, 0, 0, 0);
+  const z = x => String(x).padStart(2, "0"), kisa = d => z(d.getDate()) + "." + z(d.getMonth() + 1);
+  if (n === 7) {
+    const m = new Date(t); m.setDate(m.getDate() - ((t.getDay() + 6) % 7) + ofs * 7); // Duşenbe (Ýekşenbe öňki hepdä degişli)
+    const sb = new Date(m); sb.setDate(sb.getDate() + 5);
+    const ye = new Date(m); ye.setDate(ye.getDate() + 6);
+    return { bas: tarihStr(m), son: tarihStr(ye), et: kisa(m) + " – " + kisa(sb) + "." + sb.getFullYear() };
+  }
+  if (n === 30) {
+    const a = new Date(t.getFullYear(), t.getMonth() + ofs, 1, 12), b = new Date(a.getFullYear(), a.getMonth() + 1, 0, 12);
+    return { bas: tarihStr(a), son: tarihStr(b), et: AYLAR[a.getMonth()] + " " + a.getFullYear() };
+  }
+  return { bas: sinir(), son: bugun(), et: "Soňky 365 gün (saklanan ähli ýazgylar)" };
+}
+function aralikBarHtml(n, ofs, attr) {
+  const a = aralik(n, ofs);
+  if (n === 365) return `<div class="muted" style="text-align:center;margin:0 0 8px">${a.et}</div>`;
+  const onceki = aralik(n, ofs - 1).son >= sinir();
+  return `<div class="row" style="justify-content:space-between;margin:0 0 8px"><button class="kicik" style="font-size:18px;padding:2px 16px" ${attr}="-1" ${onceki ? "" : "disabled"} aria-label="Öňki">‹</button><b style="text-align:center">${a.et}${ofs === 0 ? '<br><span class="muted" style="font-weight:400;font-size:12px">häzirki ' + (n === 7 ? "hepde" : "aý") + '</span>' : ""}</b><button class="kicik" style="font-size:18px;padding:2px 16px" ${attr}="1" ${ofs >= 0 ? "disabled" : ""} aria-label="Indiki">›</button></div>`;
+}
+function aralikBagla(ana) {
+  ana.querySelectorAll("[data-gun]").forEach(b => b.onclick = () => { hasabatGun = +b.dataset.gun; hasabatOfs = 0; ciz(); });
+  ana.querySelectorAll("[data-ar]").forEach(b => b.onclick = () => { hasabatOfs = Math.min(0, hasabatOfs + (+b.dataset.ar)); ciz(); });
+}
 function eskiSil(d) { // 1 yıldan eski kayıtları sil
   const s = sinir();
   if (Array.isArray(d.careler)) d.careler = d.careler.filter(c => c && c.tarih >= s);
@@ -187,12 +232,13 @@ const grup = () => db.kurslar[gorunum.kurs].find(g => g.id === gorunum.grup);
 const $ = s => document.querySelector(s);
 
 // Sayfanın içinde onay/bildiri penceresi (confirm ve alert bazı görüntüleyicilerde çıkmaz)
-function dialog(mesaj, dugmeler) {
+function dialog(mesaj, dugmeler, dikey) {
   return new Promise(res => {
     const ov = document.createElement("div"); ov.className = "ov";
     ov.innerHTML = '<div class="dlg" role="dialog" aria-modal="true"><p></p><div class="row" style="justify-content:flex-end;margin-bottom:0"></div></div>';
     ov.querySelector("p").textContent = mesaj;
     const bar = ov.querySelector(".row"), t0 = Date.now();
+    if (dikey) { bar.style.flexDirection = "column"; bar.style.alignItems = "stretch"; bar.style.gap = "10px"; }
     dugmeler.forEach(([ad, deger, cls]) => {
       const b = document.createElement("button"); b.textContent = ad; if (cls) b.className = cls;
       b.onclick = () => { if (Date.now() - t0 < 450) return; ov.remove(); res(deger); };
@@ -200,6 +246,29 @@ function dialog(mesaj, dugmeler) {
     });
     document.body.appendChild(ov);
   });
+}
+// Täze ad soraýan penceresi (prompt bazı görüntüleyicilerde çıkmaz); ýatyr = null
+function adSora(eski) {
+  return new Promise(res => {
+    const ov = document.createElement("div"); ov.className = "ov";
+    ov.innerHTML = '<div class="dlg" role="dialog" aria-modal="true"><p>Toparyň täze ady</p><input id="adInp" autocomplete="off"><div class="row" style="justify-content:flex-end;margin:14px 0 0"></div></div>';
+    const inp = ov.querySelector("input"), bar = ov.querySelector(".row"), t0 = Date.now();
+    inp.value = eski;
+    const bitir = v => { if (Date.now() - t0 < 450) return; ov.remove(); res(v); };
+    const sakla = () => { const v = inp.value.trim(); if (!v) { inp.focus(); return; } bitir(v); };
+    const b1 = document.createElement("button"); b1.textContent = "Ýok"; b1.onclick = () => bitir(null);
+    const b2 = document.createElement("button"); b2.textContent = "Ýatda sakla"; b2.className = "primary"; b2.onclick = sakla;
+    bar.append(b1, b2);
+    inp.onkeydown = e => { if (e.key === "Enter") sakla(); };
+    document.body.appendChild(ov);
+    setTimeout(() => { inp.focus(); inp.select(); }, 480);
+  });
+}
+// Toparyň adyny hemme ýerde üýtget (çäreler hasabatynda ýatda saklanan nusgasy hem)
+function toparAdyDegis(g, ad) {
+  g.ad = ad;
+  db.careler.forEach(c => (c.toparlar || []).forEach(x => { if (x.id === g.id) x.ad = ad; }));
+  kaydetDb();
 }
 const onayla = m => dialog(m, [["Ýok", false], ["Hawa", true, "primary"]]);
 const bildir = m => dialog(m, [["Bolýar", true, "primary"]]);
@@ -241,7 +310,7 @@ function bugunDurum(g) {
   return { kayit: true, toplam, yok: yokAd.length, gelen: toplam - yokAd.length, adlar: yokAd, gijaAdlar: gijaAd };
 }
 
-function git(g) { gorunum = g; yoklama = null; ogrPanel = false; panel = null; hasabatGun = 7; kursHepsi = { yok: false, gija: false }; iyHepsi = false;
+function git(g) { gorunum = g; yoklama = null; ogrPanel = false; panel = null; hasabatGun = 7; hasabatOfs = 0; gunAc = false; kursHepsi = { yok: false, gija: false }; iyHepsi = false;
   if (g.sayfa === "gozleg") { gozlegMetin = ""; acikOgr = new Set(); }
   if (g.sayfa === "care") { careTaslakId = null; careDekan = false; careDekanSecim = "yok"; }
   if (g.sayfa === "careler") { careGoz = false; careGozMetin = ""; careAc = false; careForm = { ad: "", sec: new Set() }; }
@@ -264,6 +333,77 @@ function ciz() {
 function yedekMetni() {
   return JSON.stringify({ app: "maliye", v: 1, kurslar: db.kurslar });
 }
+/* ---------- Fakultet boýunça gelmedik / gija galan dinamikasy (çyzykly grafik) ---------- */
+function fakGraf(n, ofs) {
+  const ar = aralik(n, ofs), bas = ar.bas, son = ar.son, m = {};
+  KURSLAR.forEach(k => db.kurslar[k].forEach(g => {
+    const ids = new Set(g.ogr.map(o => o.id)), kay = db.kayit[g.id] || {};
+    for (const t in kay) {
+      if (t < bas || t > son) continue;
+      const r = normRec(kay[t]), x = m[t] || (m[t] = { t, yok: 0, gija: 0 });
+      x.yok += r.yok.filter(i => ids.has(i)).length;
+      x.gija += r.gija.filter(i => ids.has(i) && !r.yok.includes(i)).length;
+    }
+  }));
+  return Object.values(m).sort((a, b) => a.t < b.t ? -1 : 1);
+}
+function grafTrend(d, a) {
+  if (d.length < 4) return null;
+  const h = Math.floor(d.length / 2), ort = arr => arr.reduce((s, x) => s + x[a], 0) / arr.length;
+  const e = ort(d.slice(0, h)), b = ort(d.slice(d.length - h));
+  const yuvar = v => Math.round(v * 10) / 10;
+  if (b > e * 1.1 + 0.3) return { cls: "bad", ok: "↑", txt: "köpelýär", e: yuvar(e), b: yuvar(b) };
+  if (b < e * 0.9 - 0.3) return { cls: "ok", ok: "↓", txt: "azalýar", e: yuvar(e), b: yuvar(b) };
+  return { cls: "muted", ok: "→", txt: "üýtgemeýär", e: yuvar(e), b: yuvar(b) };
+}
+function grafSvg(d, buyuk) {
+  const W = buyuk ? 320 : 120, H = buyuk ? 150 : 40;
+  const pl = buyuk ? 26 : 3, pr = buyuk ? 8 : 3, pt = buyuk ? 10 : 4, pb = buyuk ? 20 : 4;
+  const mx = Math.max(1, ...d.map(x => Math.max(x.yok, x.gija)));
+  const top = buyuk ? Math.max(2, Math.ceil(mx / 2) * 2) : mx;
+  const X = i => pl + (d.length > 1 ? i * (W - pl - pr) / (d.length - 1) : (W - pl - pr) / 2);
+  const Y = v => (pt + (H - pt - pb) * (1 - v / top)).toFixed(1);
+  const pts = a => d.map((x, i) => X(i).toFixed(1) + "," + Y(x[a])).join(" ");
+  const gd = t => t.slice(8) + "." + t.slice(5, 7);
+  let s = `<svg viewBox="0 0 ${W} ${H}" ${buyuk ? "" : 'preserveAspectRatio="none"'} role="img" aria-label="Fakultet boýunça gelmedik we gija galanlar">`;
+  if (buyuk) {
+    [0, top / 2, top].forEach(v => {
+      s += `<line class="gridl" x1="${pl}" x2="${W - pr}" y1="${Y(v)}" y2="${Y(v)}"/><text class="gtxt" x="${pl - 4}" y="${+Y(v) + 3}" text-anchor="end">${v}</text>`;
+    });
+    // 7 güne kadar her noktanın tarihi yazılır; daha fazlasında eşit aralıklı seçilir (ilk ve son her zaman var)
+    const ML = 7, step = d.length <= ML ? 1 : Math.ceil((d.length - 1) / (ML - 1)), idx = [];
+    for (let i = 0; i < d.length; i += step) idx.push(i);
+    if (idx[idx.length - 1] !== d.length - 1) {
+      if (d.length - 1 - idx[idx.length - 1] < step / 2) idx[idx.length - 1] = d.length - 1; else idx.push(d.length - 1);
+    }
+    idx.forEach((i, j) => s += `<text class="gtxt" x="${X(i).toFixed(1)}" y="${H - 5}" text-anchor="${j === 0 && idx.length > 1 ? "start" : j === idx.length - 1 && idx.length > 1 ? "end" : "middle"}">${gd(d[i].t)}</text>`);
+  }
+  ["gija", "yok"].forEach(a => {
+    const c = a === "yok" ? "y" : "g";
+    if (d.length > 1) s += `<polyline class="gline ${c}" points="${pts(a)}"/>`;
+    if (buyuk && d.length <= 31) d.forEach((x, i) => s += `<circle class="gdot ${c}" cx="${X(i).toFixed(1)}" cy="${Y(x[a])}" r="2.5"/>`);
+    else if (buyuk || d.length === 1) { const i = d.length - 1; s += `<circle class="gdot ${c}" cx="${X(i).toFixed(1)}" cy="${Y(d[i][a])}" r="2.5"/>`; }
+  });
+  return s + "</svg>";
+}
+function grafKartHtml() {
+  const d = fakGraf(grafGun, grafOfs), tr = grafTrend(d, "yok");
+  const sag = tr ? `<span class="${tr.cls}">${tr.ok} ${tr.txt}</span>` : '<span class="muted">—</span>';
+  return `<button class="grafkart" id="grafKart" aria-expanded="${grafAc}" aria-label="Fakultet grafigi">
+    <span class="gb"><span><span class="bad">Gelmedi</span> · <span class="lt">Gija</span></span>${sag}</span>
+    ${d.length ? grafSvg(d, false) : '<span class="muted" style="font-size:12px;margin:auto">Maglumat ýok</span>'}</button>`;
+}
+function grafPanelHtml() {
+  if (!grafAc) return "";
+  const d = fakGraf(grafGun, grafOfs), tg = tr => tr ? `<span class="${tr.cls}">${tr.ok} ${tr.txt}</span> <span class="muted">(ort. ${tr.e} → ${tr.b})</span>` : '<span class="muted">anyklamak üçin maglumat az</span>';
+  return `<div class="panel gpanel">
+    <div class="tabs" style="margin-top:0"><button data-gg="7" class="${grafGun === 7 ? "on" : ""}">Hepdelik</button><button data-gg="30" class="${grafGun === 30 ? "on" : ""}">Aýlyk</button><button data-gg="365" class="${grafGun === 365 ? "on" : ""}">Ýyllyk</button></div>
+    ${aralikBarHtml(grafGun, grafOfs, "data-gar")}
+    ${d.length ? grafSvg(d, true) + `<div class="gsat"><span class="bad">● Gelmedikler</span>: ${tg(grafTrend(d, "yok"))}</div>
+    <div class="gsat"><span class="lt">● Gija galanlar</span>: ${tg(grafTrend(d, "gija"))}</div>` : '<p class="muted" style="text-align:center">Bu aralykda ýazgy ýok</p>'}
+    <div class="muted" style="margin-top:8px;font-size:12px">Fakultet boýunça jemi (1–4 KURS + MAGISTR) · Bellige alynan günler: ${d.length}</div></div>`;
+}
+
 function anaCiz() {
   const ana = $("#ana");
   $("#baslik").textContent = "Maliýe instituty";
@@ -307,7 +447,8 @@ function anaCiz() {
     <div class="row" style="margin:8px 0 0"><a href="${esc(dkHref)}" id="dkSms" style="flex:1;text-align:center;text-decoration:none;padding:12px;border-radius:8px;background:var(--accent);color:var(--accent-fg);font-weight:600">SMS iber</a><button id="dkKop" style="flex:1;padding:12px;font-weight:600">Göçür</button></div>`
       : `<div class="muted" style="text-align:center;padding:10px 0">${dekanSecim === "yok" ? "Gelmedik" : "Gija galan"} ýok</div>`}</div></div>` : "";
   ana.innerHTML = `<div class="home">
-    <div class="ust"><button class="kicik bad" id="iyBtn">Fakultetiñ iñ Ýaramazy</button><button class="kicik" id="yedekBtn">Ätiýaçlyk</button><button class="kicik" id="geriBtn">Gaýtar</button></div>
+    <div class="ust">${grafKartHtml()}<div class="ustbtn"><button class="kicik bad" id="iyBtn">Fakultetiñ iñ Ýaramazy</button><div class="r2"><button class="kicik" id="yedekBtn">Ätiýaçlyk</button><button class="kicik" id="geriBtn">Gaýtar</button></div></div></div>
+    ${grafPanelHtml()}
     ${panelHtml}
     <button class="gozleg" id="gozBtn">🔍 Gözleg</button>
     <div class="grid">${KURSLAR.map(k =>
@@ -318,10 +459,13 @@ function anaCiz() {
     ${dekanHtml}
     ${blok("yok", "Gelmedikler", yokList, "bad")}
     ${blok("gija", "Gija galanlar", gijaList, "late")}
-    <div class="imza">Directed by: Allanur · v24</div></div>`;
+    <div class="imza">Directed by: Allanur · v31</div></div>`;
 
   ana.querySelectorAll("[data-kurs]").forEach(b => b.onclick = () => git({ sayfa: "kurs", kurs: b.dataset.kurs }));
   $("#iyBtn").onclick = () => git({ sayfa: "iyramaz" });
+  $("#grafKart").onclick = () => { const sc = window.scrollY; grafAc = !grafAc; ciz(); window.scrollTo(0, sc); };
+  ana.querySelectorAll("[data-gar]").forEach(b => b.onclick = () => { const sc = window.scrollY; grafOfs = Math.min(0, grafOfs + (+b.dataset.gar)); ciz(); window.scrollTo(0, sc); });
+  ana.querySelectorAll("[data-gg]").forEach(b => b.onclick = () => { const sc = window.scrollY; grafGun = +b.dataset.gg; grafOfs = 0; ciz(); window.scrollTo(0, sc); });
   $("#gozBtn").onclick = () => git({ sayfa: "gozleg" });
   ana.querySelectorAll("[data-ac]").forEach(b => b.onclick = () => {
     const sc = window.scrollY; acik[b.dataset.ac] = !acik[b.dataset.ac]; ciz(); window.scrollTo(0, sc); });
@@ -449,14 +593,18 @@ function kursCiz() {
       const adlar = (d.kayit && d.yok) ? `<small class="bad">Gelmedi: ${esc(d.adlar.join(", "))}</small>` : "";
       const gj = (d.kayit && d.gijaAdlar.length) ? `<small class="lt">Gija galdy: ${esc(d.gijaAdlar.join(", "))}</small>` : "";
       return `<div class="row blok"><button class="item gk" data-g="${g.id}"><span class="etiket">Topar sany: ${d.toplam}</span><span class="gad"><span>${esc(g.ad)}</span>${adlar}${gj}</span>${sag}</button><button class="ikon" data-h="${g.id}" aria-label="Hasabat">📊</button></div>`;
-    }).join("") + (list.length ? '<p class="muted" style="text-align:center">Pozmak üçin topary uzak basyñ</p>' : "");
+    }).join("") + (list.length ? '<p class="muted" style="text-align:center">Adyny üýtgetmek ýa-da pozmak üçin topary uzak basyñ</p>' : "");
   const ekle = () => { const v = $("#yeni").value.trim(); if (!v) return;
     list.push({ id: id(), ad: v, ogr: [] }); kaydetDb(); ciz(); };
   $("#ekle").onclick = ekle; $("#yeni").onkeydown = e => { if (e.key === "Enter") ekle(); };
   ana.querySelectorAll("[data-g]").forEach(b => {
     uzunBas(b, async () => {
-      const g = list.find(x => x.id === b.dataset.g);
-      if (g && await onayla(`"${g.ad}" topary we onuň ähli ýazgylary pozulsynmy?`)) {
+      const g = list.find(x => x.id === b.dataset.g); if (!g) return;
+      const sec = await dialog("Topar: " + g.ad, [["Toparyñ adyny üýtget", "ad", "primary"], ["Topary poz", "poz", "bad"], ["Ýatyr", null]], true);
+      if (sec === "ad") {
+        const ad = await adSora(g.ad);
+        if (ad && ad !== g.ad) { toparAdyDegis(g, ad); ciz(); }
+      } else if (sec === "poz" && await onayla(`"${g.ad}" topary we onuň ähli ýazgylary pozulsynmy?`)) {
         db.kurslar[gorunum.kurs] = list.filter(x => x !== g); delete db.kayit[g.id]; kaydetDb(); ciz(); }
     });
     b.onclick = () => { if (b._uzun) { b._uzun = false; return; } git({ sayfa: "grup", kurs: gorunum.kurs, grup: b.dataset.g }); };
@@ -473,6 +621,53 @@ function tarihAc(g, tarih) {
   return { tarih, yok: new Set(r.yok.filter(i => var_.has(i))), gija: new Set(r.gija.filter(i => var_.has(i))), kayitli: !!kayit };
 }
 
+// Word sanawyndan ýapyşdyrylan setiri arassalaýar: nomer aýrylýar, "Ady Familiýasy Atasynyň ady" → "Ady Familiýasy"
+// ucunji = aýrylan 3-nji söz (gaýtalanýan at bolsa, tapawutlandyrmak üçin teklip edilýär)
+function adAyry(satir) {
+  const cells = String(satir).split("\t").map(c => c.trim()).filter(Boolean); // Word tablisasy: öýjükler tab bilen aýrylýar
+  for (let c of cells) {
+    c = c.replace(/^(?:№|#)?\s*\d+\s*[.)\]:\-–—]*\s*/, "").replace(/^[•·*\-–—]\s*/, "").trim();
+    if (!/\p{L}/u.test(c)) continue; // diňe nomer bolan öýjük
+    const w = c.split(/\s+/);
+    return { ad: (w.length >= 3 ? w.slice(0, 2) : w).join(" "), ucunji: w.length >= 3 ? w[2] : "" };
+  }
+  return null;
+}
+// extras: {açar: goşmaça söz}, atla: Set(açar). Gaýtalanýan at diňe goşmaça söz bilen goşulýar (ýa-da geçilýär).
+function toplamAdlar(metin, g, extras, atla) {
+  extras = extras || {}; atla = atla || new Set();
+  const mevcut = new Set(g.ogr.map(o => o.ad.trim().toLowerCase())), bar = new Set(mevcut), say = {}, items = [];
+  String(metin).split(/\r?\n/).forEach(l => {
+    const t = adAyry(l); if (!t) return;
+    const k = t.ad.toLowerCase();
+    if (!bar.has(k)) { bar.add(k); items.push({ ad: t.ad, son: t.ad, dup: false, ok: true }); return; }
+    const key = k + "#" + (say[k] = (say[k] || 0) + 1);
+    const ex = (extras[key] || "").trim().replace(/\s+/g, " "), son = ex ? t.ad + " " + ex : "";
+    const x = { ad: t.ad, dup: true, key, ucunji: t.ucunji, ex, son: "", ok: false, atla: atla.has(key), kaynak: mevcut.has(k) ? "sanawda" : "ýokarda", cakysyk: false };
+    if (!x.atla && son) { if (bar.has(son.toLowerCase())) x.cakysyk = true; else { bar.add(son.toLowerCase()); x.son = son; x.ok = true; } }
+    items.push(x);
+  });
+  return { items, bekleyen: items.filter(x => x.dup && !x.ok && !x.atla).length, atlanan: items.filter(x => x.atla).length };
+}
+
+function gunlerHtml(g, y, tarihler, kayitlar) {
+  if (!tarihler.length) return "";
+  const chip = t => `<button class="chip ${t === y.tarih ? "on" : ""}" data-t="${t}">${t.slice(8)}.${t.slice(5, 7)} (${normRec(kayitlar[t]).yok.length})</button>`;
+  const KOP = 4, cokluk = tarihler.length > KOP;
+  // Soňky 4 gün; saýlanan gün başga bir wagtdan bolsa, ol hem görkezilýär
+  let gor = tarihler.slice(0, KOP);
+  if (cokluk && tarihler.includes(y.tarih) && !gor.includes(y.tarih)) gor = gor.concat(y.tarih);
+  let h = `<div class="muted" style="display:flex;align-items:center;gap:8px">Bellige alynan günler:${cokluk ? ` <button class="kicik" id="gunAcBtn" aria-expanded="${gunAc}" aria-label="Aýlar boýunça ýazgylar" style="padding:2px 10px">${gunAc ? "🔺" : "🔻"}</button>` : ""}</div>`;
+  h += `<div class="chips">${gor.map(chip).join("")}</div>`;
+  if (cokluk && gunAc) {
+    const minAy = sinir().slice(0, 7), maxAy = bugun().slice(0, 7);
+    const ayT = tarihler.filter(t => t.slice(0, 7) === gunAy);
+    h += `<div class="panel"><div class="row" style="justify-content:space-between;margin:0 0 8px"><button class="kicik" style="font-size:18px;padding:2px 16px" data-ay="-1" ${gunAy > minAy ? "" : "disabled"} aria-label="Öňki aý">‹</button><b>${AYLAR[+gunAy.slice(5) - 1]} ${gunAy.slice(0, 4)}</b><button class="kicik" style="font-size:18px;padding:2px 16px" data-ay="1" ${gunAy < maxAy ? "" : "disabled"} aria-label="Indiki aý">›</button></div>` +
+      (ayT.length ? `<div class="chips" style="margin:0">${ayT.map(chip).join("")}</div>` : '<div class="muted" style="text-align:center">Bu aýda ýazgy ýok</div>') + `</div>`;
+  }
+  return h;
+}
+
 function grupCiz() {
   const g = grup(), ana = $("#ana");
   $("#baslik").textContent = kursAd(gorunum.kurs) + " · " + g.ad;
@@ -482,8 +677,7 @@ function grupCiz() {
   ana.innerHTML = `
     <div class="row"><label for="tarih" class="muted">Sene</label>
       <input type="date" id="tarih" value="${y.tarih}" min="${sinir()}" max="${bugun()}"></div>
-    ${tarihler.length ? '<div class="muted">Bellige alynan günler:</div><div class="chips">' + tarihler.slice(0, 12).map(t =>
-      `<button class="chip ${t === y.tarih ? "on" : ""}" data-t="${t}">${t.slice(8)}.${t.slice(5,7)} (${normRec(kayitlar[t]).yok.length})</button>`).join("") + "</div>" : ""}
+    ${gunlerHtml(g, y, tarihler, kayitlar)}
     <h2>Talyp sanawy <span class="muted">${y.kayitli ? '· <span class="ok">Ýatda saklandy</span>' : "· Ýatda saklanylmady"}</span></h2>
     ${g.ogr.length ? '<div class="muted">Gelmedik talybyn üssüne basyñ.</div>' : '<p class="muted">Ilki bilen talyp goşuñ (aşakda).</p>'}
     <div id="liste">${g.ogr.map((o, i) => {
@@ -496,13 +690,22 @@ function grupCiz() {
     ${yokSay ? `<h2>Gelmedik talyplar <span class="muted">(${yokSay})</span></h2>` + g.ogr.filter(o => y.yok.has(o.id)).map(o =>
       `<div class="row"><span style="flex:1" class="bad">${esc(o.ad)}</span><button data-ge="${o.id}" aria-label="Geldi">✕</button></div>`).join("") : ""}
     <div class="row" style="margin-top:18px"><button id="ogrAc" style="width:100%;padding:12px">${ogrPanel ? "Talyp goş ▲ (gizle)" : "Talyp goş"}</button></div>
-    ${ogrPanel ? `<textarea id="toplu" rows="4" placeholder="Her setire bir talybyñ adyny ýazyñ"></textarea>
+    ${ogrPanel ? `<textarea id="toplu" rows="4" placeholder="Her setire bir talyp. Word sanawyny göni goýup bilersiňiz: nomer we atasynyň ady awtomatik aýrylýar"></textarea>
+    <div id="onizle"></div>
     <div class="row"><button class="primary" id="ogrEkle">Talyp goş</button></div>
     ${g.ogr.map(o => `<div class="row"><span style="flex:1">${esc(o.ad)}</span><button data-os="${o.id}" aria-label="Sil">✕</button></div>`).join("")}` : ""}`;
 
   const tazele = () => { const sc = window.scrollY; y.kayitli = false; ciz(); window.scrollTo(0, sc); };
   $("#tarih").onchange = e => { if (e.target.value) { yoklama = tarihAc(g, e.target.value); ciz(); } };
-  ana.querySelectorAll("[data-t]").forEach(b => b.onclick = () => { yoklama = tarihAc(g, b.dataset.t); ciz(); });
+  ana.querySelectorAll("[data-t]").forEach(b => b.onclick = () => { yoklama = tarihAc(g, b.dataset.t); gunAc = false; ciz(); });
+  const gab = $("#gunAcBtn");
+  if (gab) gab.onclick = () => {
+    const sc = window.scrollY; gunAc = !gunAc;
+    if (gunAc) { const mn = sinir().slice(0, 7), mx = bugun().slice(0, 7); const ay = y.tarih.slice(0, 7); gunAy = ay < mn ? mn : ay > mx ? mx : ay; }
+    ciz(); window.scrollTo(0, sc); };
+  ana.querySelectorAll("[data-ay]").forEach(b => b.onclick = () => {
+    const sc = window.scrollY, d = new Date(+gunAy.slice(0, 4), +gunAy.slice(5) - 1 + (+b.dataset.ay), 1);
+    gunAy = d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0"); ciz(); window.scrollTo(0, sc); });
   ana.querySelectorAll("[data-o]").forEach(b => b.onclick = () => {
     const i = b.dataset.o;
     if (y.yok.has(i) || y.gija.has(i)) { y.yok.delete(i); y.gija.delete(i); } else y.yok.add(i);
@@ -519,9 +722,43 @@ function grupCiz() {
   $("#ogrAc").onclick = () => { ogrPanel = !ogrPanel; ciz(); };
   const ekleBtn = $("#ogrEkle");
   if (ekleBtn) ekleBtn.onclick = () => {
-    const satirlar = $("#toplu").value.split("\n").map(s => s.trim()).filter(Boolean);
-    if (!satirlar.length) return;
-    satirlar.forEach(ad => g.ogr.push({ id: id(), ad })); kaydetDb(); ciz(); };
+    const r = toplamAdlar(toplu.value, g, extras, atla);
+    if (r.bekleyen) { bildir("Gaýtalanýan " + r.bekleyen + " at üçin goşmaça söz ýazyň ýa-da “Geç” basyň."); return; }
+    const adlar = r.items.filter(x => x.ok).map(x => x.son);
+    if (!adlar.length) return;
+    adlar.forEach(ad => g.ogr.push({ id: id(), ad })); kaydetDb(); ciz();
+    if (r.atlanan) bildir(adlar.length + " talyp goşuldy. " + r.atlanan + " ýazgy geçildi."); };
+  // Önizleme: gaýtalanýan atlar bellenýär we goşmaça söz soralýar
+  const extras = {}, atla = new Set(), toplu = $("#toplu");
+  const onizleCiz = tam => {
+    const r = toplamAdlar(toplu.value, g, extras, atla), kutu = $("#onizle");
+    const goşul = r.items.filter(x => x.ok).length;
+    const ozet = `Goşuljak: <b>${goşul}</b>${r.bekleyen ? ` · <span class="lt">goşmaça söz garaşylýar: <b>${r.bekleyen}</b></span>` : ""}${r.atlanan ? ` · geçilen: ${r.atlanan}` : ""}`;
+    const durum = x => x.atla ? "Geçiler (goşulmaz)" : x.ok ? "→ " + esc(x.son) : x.cakysyk ? '<span class="bad">Bu at hem bar, başga söz ýazyň</span>' : '<span class="bad">Goşmaça söz hökmany</span>';
+    if (!r.items.length) { kutu.innerHTML = ""; return; }
+    if (!tam && $("#onizOzet")) {
+      $("#onizOzet").innerHTML = ozet;
+      r.items.filter(x => x.dup).forEach(x => { const e = kutu.querySelector(`[data-st="${CSS.escape(x.key)}"]`); if (e) e.innerHTML = durum(x); });
+      return;
+    }
+    let n = 0;
+    kutu.innerHTML = `<div class="muted" style="margin:6px 2px" id="onizOzet">${ozet}</div><div class="panel" style="max-height:340px;overflow:auto;font-size:15px;margin:0 0 8px">` +
+      r.items.map(x => {
+        if (!x.dup) return `<div style="padding:3px 0">${++n}. ${esc(x.ad)}</div>`;
+        if (x.ok) n++;
+        const k = esc(x.key);
+        return `<div class="satir late" style="flex-direction:column;gap:6px;opacity:${x.atla ? .6 : 1}">
+          <div>⚠ <b>${esc(x.ad)}</b> <small style="opacity:.9">· ${x.kaynak === "sanawda" ? "sanawda eýýäm bar" : "ýokarda hem ýazylan"}</small></div>
+          <div class="row" style="margin:0"><input data-dk="${k}" placeholder="Goşmaça söz (mysal: ${esc(x.ucunji || "B")})" value="${esc(extras[x.key] || "")}" ${x.atla ? "disabled" : ""}>
+            <button class="kicik" data-atla="${k}">${x.atla ? "Goş" : "Geç"}</button></div>
+          ${x.ucunji && !x.atla && !x.ex ? `<div><button class="kicik" data-oner="${k}" data-v="${esc(x.ucunji)}">+ ${esc(x.ucunji)}</button></div>` : ""}
+          <small data-st="${k}" style="text-align:left">${durum(x)}</small></div>`;
+      }).join("") + `</div>`;
+    kutu.querySelectorAll("[data-dk]").forEach(inp => inp.oninput = () => { extras[inp.dataset.dk] = inp.value; onizleCiz(false); });
+    kutu.querySelectorAll("[data-atla]").forEach(b => b.onclick = () => { const k = b.dataset.atla; if (atla.has(k)) atla.delete(k); else atla.add(k); onizleCiz(true); });
+    kutu.querySelectorAll("[data-oner]").forEach(b => b.onclick = () => { extras[b.dataset.oner] = b.dataset.v; onizleCiz(true); });
+  };
+  if (toplu) toplu.oninput = () => onizleCiz(true);
   ana.querySelectorAll("[data-os]").forEach(b => b.onclick = async () => {
     const o = g.ogr.find(x => x.id === b.dataset.os);
     if (await onayla(`"${o.ad}" pozulsynmy?`)) { g.ogr = g.ogr.filter(x => x !== o); yoklama = tarihAc(g, y.tarih); kaydetDb(); ciz(); } });
@@ -531,7 +768,7 @@ function grupCiz() {
 function hasabatCiz() {
   const g = grup(), ana = $("#ana");
   $("#baslik").textContent = "Hasabat · " + g.ad;
-  const bas = araBas(hasabatGun), son = bugun();
+  const ar = aralik(hasabatGun, hasabatOfs), bas = ar.bas, son = ar.son;
   const kayitlar = db.kayit[g.id] || {};
   const tarihler = Object.keys(kayitlar).filter(t => t >= bas && t <= son);
   const sayac = {};
@@ -543,11 +780,12 @@ function hasabatCiz() {
     .sort((a, b) => (b.yok + b.gija) - (a.yok + a.gija) || a.i - b.i);
   ana.innerHTML = `
     <div class="tabs"><button data-gun="7" class="${hasabatGun === 7 ? "on" : ""}">Hepdelik</button><button data-gun="30" class="${hasabatGun === 30 ? "on" : ""}">Aýlyk</button><button data-gun="365" class="${hasabatGun === 365 ? "on" : ""}">Ýyllyk</button></div>
+    ${aralikBarHtml(hasabatGun, hasabatOfs, "data-ar")}
     <div class="muted">Bellige alynan günler: ${tarihler.length}</div>
     ${g.ogr.length ? `<div class="scroll"><table class="tbl"><thead><tr><th>Talyp</th><th class="bad">Gelmedi</th><th class="lt">Gija galdy</th></tr></thead><tbody>` +
       satirlar.map(s => `<tr><td>${esc(s.ad)}</td><td class="${s.yok ? "bad" : "z"}">${s.yok}</td><td class="${s.gija ? "lt" : "z"}">${s.gija}</td></tr>`).join("") +
       `</tbody></table></div>` : '<p class="muted">Talyp ýok</p>'}`;
-  ana.querySelectorAll("[data-gun]").forEach(b => b.onclick = () => { hasabatGun = +b.dataset.gun; ciz(); });
+  aralikBagla(ana);
 }
 
 const norm = s => String(s).toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/ı/g, "i");
@@ -568,7 +806,7 @@ function netijeCiz() {
   const kutu = $("#netije");
   const sozler = norm(gozlegMetin).split(/\s+/).filter(Boolean);
   if (!sozler.length) { kutu.innerHTML = '<p class="muted">Talybyñ adyny ýa-da familiýasyny ýazyñ.</p>'; return; }
-  const bul = [], ay = araBas(30);
+  const bul = [], ay = aralik(30, 0).bas;
   KURSLAR.forEach(k => db.kurslar[k].forEach(g => g.ogr.forEach(o => {
     const n = norm(o.ad);
     if (!sozler.every(w => n.includes(w))) return;
@@ -601,7 +839,7 @@ function netijeCiz() {
 function iyramazCiz() {
   const ana = $("#ana");
   $("#baslik").textContent = "Fakultetiñ iñ Ýaramazy";
-  const bas = araBas(hasabatGun), son = bugun();
+  const ar = aralik(hasabatGun, hasabatOfs), bas = ar.bas, son = ar.son;
   const gunler = new Set(), liste = [];
   KURSLAR.forEach(k => db.kurslar[k].forEach(g => {
     const kayitlar = db.kayit[g.id] || {}, sayac = {};
@@ -618,10 +856,11 @@ function iyramazCiz() {
   const TOP = 10, gor = iyHepsi ? liste : liste.slice(0, TOP);
   ana.innerHTML = `
     <div class="tabs"><button data-gun="7" class="${hasabatGun === 7 ? "on" : ""}">Hepdelik</button><button data-gun="30" class="${hasabatGun === 30 ? "on" : ""}">Aýlyk</button><button data-gun="365" class="${hasabatGun === 365 ? "on" : ""}">Ýyllyk</button></div>
+    ${aralikBarHtml(hasabatGun, hasabatOfs, "data-ar")}
     <div class="muted">Bellige alynan günler: ${gunler.size}</div>
     ${gor.length ? gor.map((x, i) => `<div class="satir ${x.yok ? "bad" : "late"}"><span class="gad"><span>${i + 1}. ${esc(x.ad)}</span><small>${esc(x.et)}</small></span><span class="sagc"><span class="bad">Gelmedi: ${x.yok}</span><span class="lt">Gija galdy: ${x.gija}</span></span></div>`).join("") : '<p class="muted">Ýok</p>'}
     ${liste.length > TOP ? `<button data-hepsi="1" style="width:100%;margin-top:6px">${iyHepsi ? "Gizle" : "Hemmesi (" + liste.length + ")"}</button>` : ""}`;
-  ana.querySelectorAll("[data-gun]").forEach(b => b.onclick = () => { hasabatGun = +b.dataset.gun; ciz(); });
+  aralikBagla(ana);
   ana.querySelectorAll("[data-hepsi]").forEach(b => b.onclick = () => {
     const sc = window.scrollY; iyHepsi = !iyHepsi; ciz(); window.scrollTo(0, sc); });
 }
@@ -629,7 +868,7 @@ function iyramazCiz() {
 function kursHasabatCiz() {
   const ana = $("#ana");
   $("#baslik").textContent = "Hasabat · " + kursAd(gorunum.kurs);
-  const bas = araBas(hasabatGun), son = bugun();
+  const ar = aralik(hasabatGun, hasabatOfs), bas = ar.bas, son = ar.son;
   const gunler = new Set(), yokL = [], gijaL = [];
   db.kurslar[gorunum.kurs].forEach(g => {
     const kayitlar = db.kayit[g.id] || {}, sayac = {};
@@ -653,10 +892,11 @@ function kursHasabatCiz() {
   };
   ana.innerHTML = `
     <div class="tabs"><button data-gun="7" class="${hasabatGun === 7 ? "on" : ""}">Hepdelik</button><button data-gun="30" class="${hasabatGun === 30 ? "on" : ""}">Aýlyk</button><button data-gun="365" class="${hasabatGun === 365 ? "on" : ""}">Ýyllyk</button></div>
+    ${aralikBarHtml(hasabatGun, hasabatOfs, "data-ar")}
     <div class="muted">Bellige alynan günler: ${gunler.size}</div>
     ${blok("yok", "Iň köp gelmedikler", sirala(yokL), "bad")}
     ${blok("gija", "Iň köp Gija galanlar", sirala(gijaL), "late")}`;
-  ana.querySelectorAll("[data-gun]").forEach(b => b.onclick = () => { hasabatGun = +b.dataset.gun; ciz(); });
+  aralikBagla(ana);
   ana.querySelectorAll("[data-hepsi]").forEach(b => b.onclick = () => {
     const sc = window.scrollY; kursHepsi[b.dataset.hepsi] = !kursHepsi[b.dataset.hepsi]; ciz(); window.scrollTo(0, sc); });
 }
