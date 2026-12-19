@@ -110,6 +110,8 @@
   .dkopt b { font-size:24px; }
   .dkopt.bad { background:var(--bad-bg); color:var(--bad); border-color:var(--bad); }
   .dkopt.late { background:var(--late-bg); color:var(--late); border-color:var(--late); }
+  .dkopt { border-width:2px; opacity:.55; }
+  .dkopt.on { opacity:1; box-shadow:0 0 0 2px var(--card), 0 0 0 4px currentColor; }
   .dkhint { font-size:13px; color:var(--muted); margin-top:10px; text-align:center; }
 </style>
 </head>
@@ -192,7 +194,7 @@ function oncekiOku() { try { return JSON.parse(localStorage.getItem(ONCEKI)); } 
 // Dekanyň belgisi aýratyn saklanýar (ätiýaçlyk, täze ýyl we gaýtarma oňa degmeýär)
 const DEKAN_KEY = KEY + ":dekan";
 function dekanOku() { try { return localStorage.getItem(DEKAN_KEY) || ""; } catch (e) { return ""; } }
-let dekanSon = null; // iň soňky taýýarlanan hasabat {metin, href}
+let dekanSecim = "yok"; // saýlanan hasabat görnüşi: "yok" ýa-da "gija"
 const IOS = /iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
 function dekanYaz(v) { try { localStorage.setItem(DEKAN_KEY, v); return true; } catch (e) { return false; } }
 // Saýlanan senäniň (anaGun) hasabaty: 1-4 KURS we MAGISTR, kurs boýunça toparlanan
@@ -269,17 +271,21 @@ function anaCiz() {
     <div class="row" style="margin:12px 0 0;flex-wrap:wrap"><button class="kicik" id="yilBtn">Täze okuw ýyly</button>${oncekiOku() ? '<button class="kicik" id="yilGeri">Öňki ýagdaýa gaýtar</button>' : ""}</div></div>`;
   if (panel === "geri") panelHtml = `<div class="panel"><textarea id="geriMetin" rows="5" placeholder="Ätiýaçlyk tekstini goýuñ"></textarea>
     <div class="row"><button class="primary" id="gaytarBtn">Gaýtar</button><span class="muted" id="msg"></span></div></div>`;
+  const dkMetin = panel === "dekan" ? dekanRapor(dekanSecim) : "";
+  const dkHref = "sms:" + dekanOku().replace(/[^\d+]/g, "") + (IOS ? "&" : "?") + "body=" + encodeURIComponent(dkMetin);
   const dekanHtml = panel === "dekan" ? `<div class="dkpanel">
     <label for="dekanNo">Dekanyň telefon belgisi</label>
     <div class="dkno"><input id="dekanNo" type="tel" inputmode="tel" autocomplete="off" placeholder="+993 6X XXXXXX" value="${esc(dekanOku())}"><span class="dkok" id="msg"></span></div>
     <div class="dkhint" style="text-align:left;margin:6px 0 0">Bir gezek giriziň, ýatda galýar</div>
     <div class="dkgrid">
-      <button class="dkopt bad" id="dkYok"><b>${yokList.length}</b>Gelmedikler</button>
-      <button class="dkopt late" id="dkGija"><b>${gijaList.length}</b>Gija galanlar</button>
+      <button class="dkopt bad ${dekanSecim === "yok" ? "on" : ""}" id="dkYok" aria-pressed="${dekanSecim === "yok"}"><b>${yokList.length}</b>Gelmedikler</button>
+      <button class="dkopt late ${dekanSecim === "gija" ? "on" : ""}" id="dkGija" aria-pressed="${dekanSecim === "gija"}"><b>${gijaList.length}</b>Gija galanlar</button>
     </div>
     <div class="dkhint">Sene: ${tarihGoster(anaGun)}</div>
-    ${dekanSon ? `<div style="margin-top:12px"><textarea id="dkMetin" rows="7" readonly>${esc(dekanSon.metin)}</textarea>
-    <div class="row" style="margin:8px 0 0"><a href="${esc(dekanSon.href)}" id="dkSms" style="flex:1;text-align:center;text-decoration:none;padding:12px;border-radius:8px;background:var(--accent);color:var(--accent-fg);font-weight:600">SMS iber</a><button id="dkKop" style="flex:1;padding:12px;font-weight:600">Göçür</button></div></div>` : ""}</div>` : "";
+    <div style="margin-top:12px">${dkMetin
+      ? `<textarea id="dkMetin" rows="7" readonly>${esc(dkMetin)}</textarea>
+    <div class="row" style="margin:8px 0 0"><a href="${esc(dkHref)}" id="dkSms" style="flex:1;text-align:center;text-decoration:none;padding:12px;border-radius:8px;background:var(--accent);color:var(--accent-fg);font-weight:600">SMS iber</a><button id="dkKop" style="flex:1;padding:12px;font-weight:600">Göçür</button></div>`
+      : `<div class="muted" style="text-align:center;padding:10px 0">${dekanSecim === "yok" ? "Gelmedik" : "Gija galan"} ýok</div>`}</div></div>` : "";
   ana.innerHTML = `<div class="home">
     <div class="ust"><button class="kicik bad" id="iyBtn">Fakultetiñ iñ Ýaramazy</button><button class="kicik" id="yedekBtn">Ätiýaçlyk</button><button class="kicik" id="geriBtn">Gaýtar</button></div>
     ${panelHtml}
@@ -291,44 +297,42 @@ function anaCiz() {
     ${dekanHtml}
     ${blok("yok", "Gelmedikler", yokList, "bad")}
     ${blok("gija", "Gija galanlar", gijaList, "late")}
-    <div class="imza">Directed by: Allanur · v14</div></div>`;
+    <div class="imza">Directed by: Allanur · v15</div></div>`;
 
   ana.querySelectorAll("[data-kurs]").forEach(b => b.onclick = () => git({ sayfa: "kurs", kurs: b.dataset.kurs }));
   $("#iyBtn").onclick = () => git({ sayfa: "iyramaz" });
   $("#gozBtn").onclick = () => git({ sayfa: "gozleg" });
   ana.querySelectorAll("[data-ac]").forEach(b => b.onclick = () => {
     const sc = window.scrollY; acik[b.dataset.ac] = !acik[b.dataset.ac]; ciz(); window.scrollTo(0, sc); });
-  $("#anaGun").onchange = e => { if (e.target.value) { anaGun = e.target.value; dekanSon = null; ciz(); } };
+  $("#anaGun").onchange = e => { if (e.target.value) { anaGun = e.target.value; ciz(); } };
   const bb = $("#bugunBtn"); if (bb) bb.onclick = () => { anaGun = bugun(); ciz(); };
   $("#yedekBtn").onclick = () => { panel = panel === "yedek" ? null : "yedek"; yedekGor = false; ciz(); };
   $("#geriBtn").onclick = () => { panel = panel === "geri" ? null : "geri"; ciz(); };
   const msg = t => { const m = $("#msg"); if (m) m.textContent = t; };
-  $("#dekanBtn").onclick = () => { panel = panel === "dekan" ? null : "dekan"; dekanSon = null; ciz(); };
+  $("#dekanBtn").onclick = () => { panel = panel === "dekan" ? null : "dekan"; dekanSecim = "yok"; ciz(); };
   if (panel === "dekan") {
-    const no = $("#dekanNo");
-    no.oninput = () => msg(dekanYaz(no.value.trim()) ? "✓ Saklandy" : "Saklanmady");
-    const iber = async tur => {
-      const nom = no.value.trim().replace(/[^\d+]/g, "");
-      if (!nom) { msg("Ilki dekanyň belgisini giriziň"); no.focus(); return; }
+    const no = $("#dekanNo"), sms = $("#dkSms");
+    const nomer = () => no.value.trim().replace(/[^\d+]/g, "");
+    no.oninput = () => {
+      msg(dekanYaz(no.value.trim()) ? "✓ Saklandy" : "Saklanmady");
+      if (sms) sms.href = "sms:" + nomer() + (IOS ? "&" : "?") + "body=" + encodeURIComponent(dkMetin);
+    };
+    // Gelmedikler / Gija galanlar diňe sanawy çalyşýar, SMS diňe “SMS iber” basylanda açylýar
+    const sec = tur => () => { const sc = window.scrollY; dekanSecim = tur; ciz(); window.scrollTo(0, sc); };
+    $("#dkYok").onclick = sec("yok");
+    $("#dkGija").onclick = sec("gija");
+    if (sms) sms.onclick = e => {
+      if (!nomer()) { e.preventDefault(); msg("Belgini giriziň"); no.focus(); return; }
       dekanYaz(no.value.trim());
-      const metin = dekanRapor(tur);
-      if (!metin) { await bildir((tur === "yok" ? "Gelmedik" : "Gija galan") + " ýok (" + tarihGoster(anaGun) + ")"); return; }
-      const href = "sms:" + nom + (IOS ? "&" : "?") + "body=" + encodeURIComponent(metin);
-      dekanSon = { metin, href };
-      ciz();
-      try { window.location.href = href; } catch (e) {}
     };
     const kop = $("#dkKop");
     if (kop) kop.onclick = async () => {
-      const metin = dekanSon.metin;
-      try { await navigator.clipboard.writeText(metin); msg("Göçürildi"); return; } catch (e) {}
+      try { await navigator.clipboard.writeText(dkMetin); msg("Göçürildi"); return; } catch (e) {}
       const ta = $("#dkMetin"); ta.focus(); ta.select();
-      try { ta.setSelectionRange(0, metin.length); } catch (e) {}
+      try { ta.setSelectionRange(0, dkMetin.length); } catch (e) {}
       let ok = false; try { ok = document.execCommand("copy"); } catch (e) {}
-      msg(ok ? "Göçürildi" : "Tekste basyp göçüriñ");
+      msg(ok ? "Göçürildi" : "Tekste basyň");
     };
-    $("#dkYok").onclick = () => iber("yok");
-    $("#dkGija").onclick = () => iber("gija");
   }
   if (panel === "yedek") {
     if (yedekGor) { const ta = $("#yedekMetin"); ta.value = yedekMetni(); ta.focus(); ta.select(); }
