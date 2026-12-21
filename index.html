@@ -288,12 +288,15 @@ const KURSLAR = ["1", "2", "3", "4", "M"];
 // ---------- Täzelikler penjiresi ----------
 // Her täze wersiýada WERSIYA_N 1 ulaldylýar we CHANGELOG-a täze setir goşulýar.
 // Köne wersiýadaky enjam täzelenenden soň ilkinji gezek açylanda, görmedik täzelikleri görkezýär.
-const WERSIYA_N = 44;
+const WERSIYA_N = 45;
 // Täzelikler penjiresi bolmadyk iň soňky wersiýa. Enjamda “görülen wersiýa” ýazgysy ýok bolsa (penjire ýok wersiýadan täzelenen),
 // şu nomerden soňky täzelikler görkezilýär. Meselem 31 bolsa: v32, v33 ... WERSIYA_N aralygynyň ählisi.
 const BASLANGYC_N = 31;
 const GORULEN = KEY + ":gorulen";
 const CHANGELOG = [
+  { n: 45, items: [
+    "Baýramçylyk sanawynda 3 gün görkezilýär, galanlary 🔻 düwmesi bilen açylýar."
+  ] },
   { n: 44, items: [
     "Baýramçylyk günlerini goşup bolýar: ýokardaky sagada basyň. Şol günler hasabata girmeýär."
   ] },
@@ -324,7 +327,7 @@ const kursAd = k => k === "M" ? "MAGISTR" : k + " KURS";
 let db = yukle();
 let gorunum = { sayfa: "ana" };
 let yoklama = null, ogrPanel = false, panel = null, hasabatGun = 7, hasabatOfs = 0;
-let bayramAc = false, yedekGor = false, iyHepsi = false, gozlegMetin = "", acikOgr = new Set();
+let bayramHepsi = false, bayramAc = false, yedekGor = false, iyHepsi = false, gozlegMetin = "", acikOgr = new Set();
 let careTaslak = {}, careAcik = new Set(), careTaslakId = null, careDekan = false, careDekanSecim = "yok";
 let careGoz = false, careGozMetin = "";
 let careAc = false, careForm = { ad: "", sec: new Set() };
@@ -664,6 +667,7 @@ function anaCiz() {
     kaydetDb(); const sc = window.scrollY; ciz(); window.scrollTo(0, sc); });
   $("#bayramBtn").onclick = () => { bayramAc = !bayramAc; ciz(); };
   const by = $("#bayramYap"); if (by) by.onclick = () => { bayramAc = false; ciz(); };
+  const bh = $("#bayramHem"); if (bh) bh.onclick = () => { bayramHepsi = !bayramHepsi; ciz(); };
   const bg = $("#bayramGos");
   if (bg) bg.onclick = () => { const t = $("#bayramGun").value; if (!t) return; db.bayram[t] = true; kaydetDb(); ciz(); };
   ana.querySelectorAll("[data-bsil]").forEach(b => b.onclick = async () => {
@@ -885,7 +889,7 @@ function saatMetin() {
 const bayramPanel = () => !bayramAc ? "" : `<div class="panel" role="dialog" aria-label="Baýramçylyk günleri" style="position:absolute;right:0;top:0;z-index:20;width:min(290px,86vw);margin:0;text-align:left;box-shadow:0 10px 30px rgba(0,0,0,.35)">
   <div class="row" style="margin-top:0;justify-content:space-between"><b>🎉 Baýramçylyk</b><button class="kicik" id="bayramYap" aria-label="Ýap">✕</button></div>
   <div class="row"><input type="date" id="bayramGun" value="${anaGun}" min="${sinir()}" style="min-width:0;flex:1"><button class="primary" id="bayramGos">Goş</button></div>
-  <div style="max-height:220px;overflow:auto">${Object.keys(db.bayram).sort().reverse().map(t => `<div class="row"><span style="flex:1">${tgoster(t)}</span><button class="kicik" data-bsil="${t}" aria-label="Poz">✕</button></div>`).join("") || '<div class="muted">Baýramçylyk güni goşulmady</div>'}</div></div>`;
+  <div style="max-height:220px;overflow:auto">${Object.keys(db.bayram).sort().reverse().slice(0, bayramHepsi ? undefined : 3).map(t => `<div class="row"><span style="flex:1">${tgoster(t)}</span><button class="kicik" data-bsil="${t}" aria-label="Poz">✕</button></div>`).join("") || '<div class="muted">Baýramçylyk güni goşulmady</div>'}</div>${Object.keys(db.bayram).length > 3 ? `<button class="kicik" id="bayramHem" style="width:100%" aria-expanded="${bayramHepsi}">${bayramHepsi ? "🔺 Gizle" : "🔻 Hemmesi (" + Object.keys(db.bayram).length + ")"}</button>` : ""}</div>`;
 const saatHtml = () => { const m = saatMetin(); return `<div style="position:relative;flex:1;display:flex"><button type="button" class="saat" id="bayramBtn" aria-label="Häzirki wagt · Baýramçylyk günleri" aria-expanded="${bayramAc}" style="color:inherit;font:inherit;line-height:1.2"><b id="saatS">${m.s}</b><small id="saatT">${m.t}</small></button>${bayramPanel()}</div>`; };
 let saatTimer = null;
 function saatBasla() {
