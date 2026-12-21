@@ -300,12 +300,15 @@ const KURSLAR = ["1", "2", "3", "4", "M"];
 // ---------- Täzelikler penjiresi ----------
 // Her täze wersiýada WERSIYA_N 1 ulaldylýar we CHANGELOG-a täze setir goşulýar.
 // Köne wersiýadaky enjam täzelenenden soň ilkinji gezek açylanda, görmedik täzelikleri görkezýär.
-const WERSIYA_N = 48;
+const WERSIYA_N = 49;
 // Täzelikler penjiresi bolmadyk iň soňky wersiýa. Enjamda “görülen wersiýa” ýazgysy ýok bolsa (penjire ýok wersiýadan täzelenen),
 // şu nomerden soňky täzelikler görkezilýär. Meselem 31 bolsa: v32, v33 ... WERSIYA_N aralygynyň ählisi.
 const BASLANGYC_N = 31;
 const GORULEN = KEY + ":gorulen";
 const CHANGELOG = [
+  { n: 49, items: [
+    "Her çarşenbe 4 KURS “PRAKTIKA GÜNI” diýlip gulplanýar, ýoklama alynmaýar. Açmak üçin 4 sekunt basyp saklaň."
+  ] },
   { n: 48, items: [
     "Duýduryş: takwim aýynyň içinde (aýyň 1-inden soňky güne çenli) 5 gezek Gelmedi ýa-da 5 gezek Gija galan talyp bolsa, baş sahypada ⚠️ Duýduryş düwmesi çykýar (sagat kiçelip ýanyna goýulýar).",
     "Her talybyň ýanynda “Düşündiriş işi geçirildi” düwmesi bar: basanyňyzda talyp sanawdan aýrylýar. Aý täzelenende sanaw noldan başlaýar. Duýduryş galmasa düwme ýitýär, sagat öňki ýagdaýyna gaýdýar."
@@ -368,6 +371,7 @@ function yukle() {
   if (!d.kayit) d.kayit = {};
   if (!d.bayram) d.bayram = {};
   if (!d.wagt) d.wagt = {};
+  if (!d.acyk) d.acyk = {};
   if (!d.dyd || typeof d.dyd !== "object") d.dyd = {};
   if (!Array.isArray(d.careler)) d.careler = [];
   eskiSil(d);
@@ -687,7 +691,7 @@ function anaCiz() {
     ${panelHtml}
     <button class="gozleg" id="gozBtn">🔍 Gözleg</button>
     <div class="grid">${KURSLAR.map(k =>
-      `<button class="kurs ${k === "M" ? "genis" : ""}" data-kurs="${k}">${kursAd(k)}<div class="muted">${db.kurslar[k].length} topar${db.wagt[k] ? " · " + WAGT[db.wagt[k]] : ""}</div></button>`).join("")}</div>
+      `<button class="kurs ${k === "M" ? "genis" : ""}" data-kurs="${k}">${prakGulp(k, anaGun) ? "🔒 " : ""}${kursAd(k)}<div class="muted">${prakGulp(k, anaGun) ? "<b>PRAKTIKA GÜNI</b>" : db.kurslar[k].length + " topar" + (db.wagt[k] ? " · " + WAGT[db.wagt[k]] : "")}</div></button>`).join("")}</div>
     <button class="cbtn" id="careBtn">🎯 Çäreler hasabaty</button>
     <div class="row gun"><label for="anaGun" class="muted">Sene</label><input type="date" id="anaGun" value="${anaGun}" min="${sinir()}" max="${bugun()}">${anaGun !== bugun() ? '<button class="kicik" id="bugunBtn">Bu gün</button>' : ""}</div>
     ${db.bayram[anaGun] ? `<div class="panel" role="alert" style="border-color:var(--late);background:var(--late-bg);color:var(--late);font-weight:600;text-align:center">🎉 ${BAYRAM_MSG}</div>` : ""}
@@ -703,11 +707,18 @@ function anaCiz() {
     let wagtlayyn, uzyn = false, x = 0, y = 0;
     const toqta = () => clearTimeout(wagtlayyn);
     b.style.cssText += "-webkit-user-select:none;user-select:none;-webkit-touch-callout:none";
-    b.onpointerdown = e => { uzyn = false; x = e.clientX; y = e.clientY; toqta(); wagtlayyn = setTimeout(() => { uzyn = true; wagtSora(b.dataset.kurs); }, 550); };
+    const gulp = prakGulp(b.dataset.kurs, anaGun);
+    b.onpointerdown = e => { uzyn = false; x = e.clientX; y = e.clientY; toqta(); wagtlayyn = setTimeout(() => {
+      uzyn = true;
+      if (!gulp) return wagtSora(b.dataset.kurs);
+      db.acyk[anaGun] = true; kaydetDb(); ciz(); bildir("🔓 4 KURS açyldy · " + tgoster(anaGun));
+    }, gulp ? 4000 : 550); };
     b.onpointermove = e => { if (Math.hypot(e.clientX - x, e.clientY - y) > 10) toqta(); };
     b.onpointerup = b.onpointercancel = b.onpointerleave = toqta;
     b.oncontextmenu = e => e.preventDefault();
-    b.onclick = () => { if (!uzyn) git({ sayfa: "kurs", kurs: b.dataset.kurs }); };
+    b.onclick = () => { if (uzyn) return;
+      if (gulp) return bildir(PRAK_MSG + " · Açmak üçin 4 sekunt basyp saklaň");
+      git({ sayfa: "kurs", kurs: b.dataset.kurs }); };
   });
   ["dw", "lw"].forEach(at => ana.querySelectorAll(`[data-${at}]`).forEach(b => b.onclick = () => {
     const sc = window.scrollY; if (at === "dw") dekanWagt = b.dataset.dw; else listWagt = b.dataset.lw; ciz(); window.scrollTo(0, sc); }));
@@ -722,6 +733,7 @@ function anaCiz() {
   ana.querySelectorAll("[data-hg]").forEach(b => b.onclick = () => {
     if (dyncGun(anaGun)) return bildir(dyncMsg(anaGun));
     const gid = b.dataset.hg, oid = b.dataset.ho, gk = db.kayit[gid];
+    if (prakGulp(db.kurslar["4"].some(g => g.id === gid) ? "4" : "", anaGun)) return bildir(PRAK_MSG);
     if (gadagan("4", (db.kurslar["4"].find(g => g.id === gid) || { ogr: [] }).ogr.find(o => o.id === oid))) return bildir(GADAGAN_MSG);
     if (!gk || !gk[anaGun]) return;
     const n = normRec(gk[anaGun]);
@@ -909,6 +921,9 @@ const DYNC_MSG = "Dynç güni sebäpli hasabat togtadylan";
 const BAYRAM_MSG = "Baýramçylyk güni sebäpli hasabat togtadylan";
 const dyncGun = t => !!db.bayram[t] || new Date(t + "T12:00:00").getDay() === 0;
 const dyncMsg = t => db.bayram[t] ? BAYRAM_MSG : DYNC_MSG;
+// Her çarşenbe 4 KURS — PRAKTIKA GÜNI (db.acyk[sene] bolsa açyk)
+const PRAK_MSG = "🔒 PRAKTIKA GÜNI";
+const prakGulp = (k, t) => k === "4" && new Date(t + "T12:00:00").getDay() === 3 && !db.bayram[t] && !db.acyk[t];
 function tarihAc(g, tarih) {
   const kayit = (kayitAl(g.id))[tarih];
   const var_ = new Set(g.ogr.map(o => o.id));
@@ -1028,11 +1043,12 @@ function grupCiz() {
   $("#baslik").textContent = kursAd(gorunum.kurs) + " · " + g.ad;
   if (!yoklama) yoklama = tarihAc(g, bugun());
   const y = yoklama, kayitlar = (kayitAl(g.id)), tarihler = Object.keys(kayitlar).sort().reverse();
-  const yokSay = y.yok.size, gijaSay = y.gija.size, dync = dyncGun(y.tarih);
+  const yokSay = y.yok.size, gijaSay = y.gija.size, prak = prakGulp(gorunum.kurs, y.tarih), dync = prak || dyncGun(y.tarih);
+  const gulpMsg = prak ? PRAK_MSG : dyncMsg(y.tarih);
   ana.innerHTML = `
     <div class="row"><label for="tarih" class="muted">Sene</label>
       <input type="date" id="tarih" value="${y.tarih}" min="${sinir()}" max="${bugun()}"></div>
-    ${dync ? `<div class="panel" role="alert" style="border-color:var(--late);background:var(--late-bg);color:var(--late);font-weight:600;text-align:center">😴 ${dyncMsg(y.tarih)}</div>` : ""}
+    ${dync ? `<div class="panel" role="alert" style="border-color:var(--late);background:var(--late-bg);color:var(--late);font-weight:600;text-align:center">${prak ? "" : "😴 "}${gulpMsg}</div>` : ""}
     ${gunlerHtml(g, y, tarihler, kayitlar)}
     <h2>Talyp sanawy <span class="muted">${y.kayitli ? '· <span class="ok">Ýatda saklandy</span>' : "· Ýatda saklanylmady"}</span></h2>
     ${g.ogr.length ? '<div class="muted">Gelmedik talybyn üssüne basyñ.</div>' : '<p class="muted">Ilki bilen talyp goşuñ (aşakda).</p>'}
@@ -1063,22 +1079,22 @@ function grupCiz() {
     const sc = window.scrollY, d = new Date(+gunAy.slice(0, 4), +gunAy.slice(5) - 1 + (+b.dataset.ay), 1);
     gunAy = d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0"); ciz(); window.scrollTo(0, sc); });
   ana.querySelectorAll("[data-o]").forEach(b => b.onclick = () => {
-    if (dync) return bildir(dyncMsg(y.tarih));
+    if (dync) return bildir(gulpMsg);
     const i = b.dataset.o;
     if (y.yok.has(i) || y.gija.has(i)) { y.yok.delete(i); y.gija.delete(i); }
     else if (gadagan(gorunum.kurs, g.ogr.find(o => o.id === i))) return bildir(GADAGAN_MSG);
     else y.yok.add(i);
     tazele(); });
   ana.querySelectorAll("[data-gi]").forEach(b => b.onclick = () => {
-    if (dync) return bildir(dyncMsg(y.tarih));
+    if (dync) return bildir(gulpMsg);
     const i = b.dataset.gi;
     if (gadagan(gorunum.kurs, g.ogr.find(o => o.id === i))) return bildir(GADAGAN_MSG);
     if (y.gija.has(i)) { y.gija.delete(i); y.yok.add(i); } else { y.yok.delete(i); y.gija.add(i); }
     tazele(); });
-  ana.querySelectorAll("[data-ge]").forEach(b => b.onclick = () => { if (dync) return bildir(dyncMsg(y.tarih)); y.yok.delete(b.dataset.ge); tazele(); });
+  ana.querySelectorAll("[data-ge]").forEach(b => b.onclick = () => { if (dync) return bildir(gulpMsg); y.yok.delete(b.dataset.ge); tazele(); });
   const k = $("#kaydet");
   if (k) k.onclick = () => {
-    if (dync) return bildir(dyncMsg(y.tarih));
+    if (dync) return bildir(gulpMsg);
     (db.kayit[g.id] = db.kayit[g.id] || {})[y.tarih] = { yok: [...y.yok], gija: [...y.gija] };
     kaydetDb(); y.kayitli = true; ciz(); };
   $("#ogrAc").onclick = () => { ogrPanel = !ogrPanel; ciz(); };
