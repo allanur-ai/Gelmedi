@@ -288,12 +288,15 @@ const KURSLAR = ["1", "2", "3", "4", "M"];
 // ---------- Täzelikler penjiresi ----------
 // Her täze wersiýada WERSIYA_N 1 ulaldylýar we CHANGELOG-a täze setir goşulýar.
 // Köne wersiýadaky enjam täzelenenden soň ilkinji gezek açylanda, görmedik täzelikleri görkezýär.
-const WERSIYA_N = 43;
+const WERSIYA_N = 44;
 // Täzelikler penjiresi bolmadyk iň soňky wersiýa. Enjamda “görülen wersiýa” ýazgysy ýok bolsa (penjire ýok wersiýadan täzelenen),
 // şu nomerden soňky täzelikler görkezilýär. Meselem 31 bolsa: v32, v33 ... WERSIYA_N aralygynyň ählisi.
 const BASLANGYC_N = 31;
 const GORULEN = KEY + ":gorulen";
 const CHANGELOG = [
+  { n: 44, items: [
+    "Baýramçylyk günlerini goşup bolýar: ýokardaky sagada basyň. Şol günler hasabata girmeýär."
+  ] },
   { n: 43, items: [
     "Ätiýaçlyk indi telefona faýl edip saklanýar, Gaýtar bolsa şol faýldan ýükleýär."
   ] },
@@ -321,7 +324,7 @@ const kursAd = k => k === "M" ? "MAGISTR" : k + " KURS";
 let db = yukle();
 let gorunum = { sayfa: "ana" };
 let yoklama = null, ogrPanel = false, panel = null, hasabatGun = 7, hasabatOfs = 0;
-let yedekGor = false, iyHepsi = false, gozlegMetin = "", acikOgr = new Set();
+let bayramAc = false, yedekGor = false, iyHepsi = false, gozlegMetin = "", acikOgr = new Set();
 let careTaslak = {}, careAcik = new Set(), careTaslakId = null, careDekan = false, careDekanSecim = "yok";
 let careGoz = false, careGozMetin = "";
 let careAc = false, careForm = { ad: "", sec: new Set() };
@@ -336,6 +339,7 @@ function yukle() {
   if (!d.kurslar) d.kurslar = {};
   KURSLAR.forEach(k => { if (!Array.isArray(d.kurslar[k])) d.kurslar[k] = []; });
   if (!d.kayit) d.kayit = {};
+  if (!d.bayram) d.bayram = {};
   if (!Array.isArray(d.careler)) d.careler = [];
   eskiSil(d);
   return d;
@@ -385,6 +389,7 @@ function aralikBagla(ana) {
 }
 function eskiSil(d) { // 1 yıldan eski kayıtları sil
   const s = sinir();
+  for (const t in d.bayram) if (t < s) delete d.bayram[t];
   if (Array.isArray(d.careler)) d.careler = d.careler.filter(c => c && c.tarih >= s);
   for (const g in d.kayit) {
     for (const t in d.kayit[g]) if (t < s) delete d.kayit[g][t];
@@ -464,7 +469,7 @@ function dekanRapor(tur) {
   KURSLAR.forEach(k => {
     const satir = []; let say = 0;
     db.kurslar[k].forEach(g => {
-      const r = (db.kayit[g.id] || {})[anaGun]; if (!r) return;
+      const r = (kayitAl(g.id))[anaGun]; if (!r) return;
       const n = normRec(r);
       const adlar = g.ogr.filter(o => yokMu ? n.yok.includes(o.id) : (n.gija.includes(o.id) && !n.yok.includes(o.id))).map(o => o.ad);
       if (adlar.length) { satir.push(g.ad + " ~ " + adlar.join(", ")); say += adlar.length; }
@@ -476,8 +481,9 @@ function dekanRapor(tur) {
   return "Maliýe instituty · " + t + "\n" + (yokMu ? "Gelmedikler" : "Gija galanlar") + " (" + jemi + "):\n\n" + bloklar.join("\n\n");
 }
 
+const kayitAl = gid => Object.fromEntries(Object.entries(db.kayit[gid] || {}).filter(([t]) => !db.bayram[t]));
 function bugunDurum(g) {
-  const toplam = g.ogr.length, k = (db.kayit[g.id] || {})[bugun()];
+  const toplam = g.ogr.length, k = (kayitAl(g.id))[bugun()];
   if (!k) return { kayit: false, toplam };
   const r = normRec(k);
   const yokAd = g.ogr.filter(o => r.yok.includes(o.id)).map(o => o.ad);
@@ -506,13 +512,13 @@ function ciz() {
 
 /* ---------- Ana ekran ---------- */
 function yedekMetni() {
-  return JSON.stringify({ app: "maliye", v: 1, kurslar: db.kurslar });
+  return JSON.stringify({ app: "maliye", v: 1, kurslar: db.kurslar, bayram: db.bayram });
 }
 /* ---------- Fakultet boýunça gelmedik / gija galan dinamikasy (çyzykly grafik) ---------- */
 function fakGraf(n, ofs) {
   const ar = aralik(n, ofs), bas = ar.bas, son = ar.son, m = {};
   KURSLAR.forEach(k => db.kurslar[k].forEach(g => {
-    const ids = new Set(g.ogr.map(o => o.id)), kay = db.kayit[g.id] || {};
+    const ids = new Set(g.ogr.map(o => o.id)), kay = kayitAl(g.id);
     for (const t in kay) {
       if (t < bas || t > son) continue;
       const r = normRec(kay[t]), x = m[t] || (m[t] = { t, yok: 0, gija: 0 });
@@ -586,7 +592,7 @@ function anaCiz() {
   $("#baslik").textContent = "Maliýe instituty";
   const yokList = [], gijaList = [];
   KURSLAR.forEach(k => db.kurslar[k].forEach(g => {
-    const r = (db.kayit[g.id] || {})[anaGun];
+    const r = (kayitAl(g.id))[anaGun];
     if (!r) return;
     const n = normRec(r), et = kursAd(k) + " · " + g.ad;
     g.ogr.forEach(o => {
@@ -632,6 +638,7 @@ function anaCiz() {
       `<button class="kurs ${k === "M" ? "genis" : ""}" data-kurs="${k}">${kursAd(k)}<div class="muted">${db.kurslar[k].length} topar</div></button>`).join("")}</div>
     <button class="cbtn" id="careBtn">🎯 Çäreler hasabaty</button>
     <div class="row gun"><label for="anaGun" class="muted">Sene</label><input type="date" id="anaGun" value="${anaGun}" min="${sinir()}" max="${bugun()}">${anaGun !== bugun() ? '<button class="kicik" id="bugunBtn">Bu gün</button>' : ""}</div>
+    ${db.bayram[anaGun] ? `<div class="panel" role="alert" style="border-color:var(--late);background:var(--late-bg);color:var(--late);font-weight:600;text-align:center">🎉 ${BAYRAM_MSG}</div>` : ""}
     <button class="dkbtn" id="dekanBtn" aria-expanded="${panel === "dekan"}">📨 Dekana hasabat <span style="font-weight:500;font-size:14px">${panel === "dekan" ? "▲" : "▼"}</span></button>
     ${dekanHtml}
     ${blok("yok", "Gelmedikler", yokList, "bad")}
@@ -648,13 +655,19 @@ function anaCiz() {
     const sc = window.scrollY; acik[b.dataset.ac] = !acik[b.dataset.ac]; ciz(); window.scrollTo(0, sc); });
   // Gelmedikler sanawyndaky 🕒 düwme: talyby “Gelmedi”-den “Gija galdy”-a geçirýär we ýatda saklaýar
   ana.querySelectorAll("[data-hg]").forEach(b => b.onclick = () => {
-    if (dyncGun(anaGun)) return bildir(DYNC_MSG);
+    if (dyncGun(anaGun)) return bildir(dyncMsg(anaGun));
     const gid = b.dataset.hg, oid = b.dataset.ho, gk = db.kayit[gid];
     if (gadagan("4", (db.kurslar["4"].find(g => g.id === gid) || { ogr: [] }).ogr.find(o => o.id === oid))) return bildir(GADAGAN_MSG);
     if (!gk || !gk[anaGun]) return;
     const n = normRec(gk[anaGun]);
     gk[anaGun] = { yok: n.yok.filter(i => i !== oid), gija: n.gija.includes(oid) ? n.gija : [...n.gija, oid] };
     kaydetDb(); const sc = window.scrollY; ciz(); window.scrollTo(0, sc); });
+  $("#bayramBtn").onclick = () => { bayramAc = !bayramAc; ciz(); };
+  const by = $("#bayramYap"); if (by) by.onclick = () => { bayramAc = false; ciz(); };
+  const bg = $("#bayramGos");
+  if (bg) bg.onclick = () => { const t = $("#bayramGun").value; if (!t) return; db.bayram[t] = true; kaydetDb(); ciz(); };
+  ana.querySelectorAll("[data-bsil]").forEach(b => b.onclick = async () => {
+    if (await onayla(tgoster(b.dataset.bsil) + " baýramçylyk günlerinden aýrylsynmy?")) { delete db.bayram[b.dataset.bsil]; kaydetDb(); ciz(); } });
   $("#anaGun").onchange = e => { if (e.target.value) { anaGun = e.target.value; ciz(); } };
   const bb = $("#bugunBtn"); if (bb) bb.onclick = () => { anaGun = bugun(); ciz(); };
   $("#yedekBtn").onclick = () => { panel = panel === "yedek" ? null : "yedek"; yedekGor = false; ciz(); };
@@ -754,6 +767,7 @@ function anaCiz() {
           ogr: (Array.isArray(g.ogr) ? g.ogr : []).map(s => ({ id: String(s.id || id()), ad: String(s.ad || "") })) }));
       });
       db.kurslar = yeni;
+      if (o.bayram) db.bayram = o.bayram;
       const var_ = new Set();
       KURSLAR.forEach(k => yeni[k].forEach(g => var_.add(g.id)));
       for (const gid in db.kayit) if (!var_.has(gid)) delete db.kayit[gid];
@@ -823,9 +837,11 @@ function kursCiz() {
 /* ---------- Yoklama ekranı ---------- */
 // Ýekşenbe (dynç güni) telefonyň senesine görä kesgitlenýär: şol gün topar ýoklamasy edilmeýär (Çäreler hasabatyna degişli däl)
 const DYNC_MSG = "Dynç güni sebäpli hasabat togtadylan";
-const dyncGun = t => new Date(t + "T12:00:00").getDay() === 0;
+const BAYRAM_MSG = "Baýramçylyk güni sebäpli hasabat togtadylan";
+const dyncGun = t => !!db.bayram[t] || new Date(t + "T12:00:00").getDay() === 0;
+const dyncMsg = t => db.bayram[t] ? BAYRAM_MSG : DYNC_MSG;
 function tarihAc(g, tarih) {
-  const kayit = (db.kayit[g.id] || {})[tarih];
+  const kayit = (kayitAl(g.id))[tarih];
   const var_ = new Set(g.ogr.map(o => o.id));
   const r = normRec(kayit);
   return { tarih, yok: new Set(r.yok.filter(i => var_.has(i))), gija: new Set(r.gija.filter(i => var_.has(i))), kayitli: !!kayit };
@@ -866,7 +882,11 @@ function saatMetin() {
   const d = new Date(), z = n => String(n).padStart(2, "0");
   return { s: z(d.getHours()) + ":" + z(d.getMinutes()) + ":" + z(d.getSeconds()), t: HAFTA[d.getDay()] + " · " + z(d.getDate()) + "." + z(d.getMonth() + 1) + "." + d.getFullYear() };
 }
-const saatHtml = () => { const m = saatMetin(); return `<div class="saat" role="timer" aria-label="Häzirki wagt"><b id="saatS">${m.s}</b><small id="saatT">${m.t}</small></div>`; };
+const bayramPanel = () => !bayramAc ? "" : `<div class="panel" role="dialog" aria-label="Baýramçylyk günleri" style="position:absolute;right:0;top:0;z-index:20;width:min(290px,86vw);margin:0;text-align:left;box-shadow:0 10px 30px rgba(0,0,0,.35)">
+  <div class="row" style="margin-top:0;justify-content:space-between"><b>🎉 Baýramçylyk</b><button class="kicik" id="bayramYap" aria-label="Ýap">✕</button></div>
+  <div class="row"><input type="date" id="bayramGun" value="${anaGun}" min="${sinir()}" style="min-width:0;flex:1"><button class="primary" id="bayramGos">Goş</button></div>
+  <div style="max-height:220px;overflow:auto">${Object.keys(db.bayram).sort().reverse().map(t => `<div class="row"><span style="flex:1">${tgoster(t)}</span><button class="kicik" data-bsil="${t}" aria-label="Poz">✕</button></div>`).join("") || '<div class="muted">Baýramçylyk güni goşulmady</div>'}</div></div>`;
+const saatHtml = () => { const m = saatMetin(); return `<div style="position:relative;flex:1;display:flex"><button type="button" class="saat" id="bayramBtn" aria-label="Häzirki wagt · Baýramçylyk günleri" aria-expanded="${bayramAc}" style="color:inherit;font:inherit;line-height:1.2"><b id="saatS">${m.s}</b><small id="saatT">${m.t}</small></button>${bayramPanel()}</div>`; };
 let saatTimer = null;
 function saatBasla() {
   clearInterval(saatTimer);
@@ -898,12 +918,12 @@ function grupCiz() {
   const g = grup(), ana = $("#ana");
   $("#baslik").textContent = kursAd(gorunum.kurs) + " · " + g.ad;
   if (!yoklama) yoklama = tarihAc(g, bugun());
-  const y = yoklama, kayitlar = (db.kayit[g.id] || {}), tarihler = Object.keys(kayitlar).sort().reverse();
+  const y = yoklama, kayitlar = (kayitAl(g.id)), tarihler = Object.keys(kayitlar).sort().reverse();
   const yokSay = y.yok.size, gijaSay = y.gija.size, dync = dyncGun(y.tarih);
   ana.innerHTML = `
     <div class="row"><label for="tarih" class="muted">Sene</label>
       <input type="date" id="tarih" value="${y.tarih}" min="${sinir()}" max="${bugun()}"></div>
-    ${dync ? `<div class="panel" role="alert" style="border-color:var(--late);background:var(--late-bg);color:var(--late);font-weight:600;text-align:center">😴 ${DYNC_MSG}</div>` : ""}
+    ${dync ? `<div class="panel" role="alert" style="border-color:var(--late);background:var(--late-bg);color:var(--late);font-weight:600;text-align:center">😴 ${dyncMsg(y.tarih)}</div>` : ""}
     ${gunlerHtml(g, y, tarihler, kayitlar)}
     <h2>Talyp sanawy <span class="muted">${y.kayitli ? '· <span class="ok">Ýatda saklandy</span>' : "· Ýatda saklanylmady"}</span></h2>
     ${g.ogr.length ? '<div class="muted">Gelmedik talybyn üssüne basyñ.</div>' : '<p class="muted">Ilki bilen talyp goşuñ (aşakda).</p>'}
@@ -934,23 +954,23 @@ function grupCiz() {
     const sc = window.scrollY, d = new Date(+gunAy.slice(0, 4), +gunAy.slice(5) - 1 + (+b.dataset.ay), 1);
     gunAy = d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0"); ciz(); window.scrollTo(0, sc); });
   ana.querySelectorAll("[data-o]").forEach(b => b.onclick = () => {
-    if (dync) return bildir(DYNC_MSG);
+    if (dync) return bildir(dyncMsg(y.tarih));
     const i = b.dataset.o;
     if (y.yok.has(i) || y.gija.has(i)) { y.yok.delete(i); y.gija.delete(i); }
     else if (gadagan(gorunum.kurs, g.ogr.find(o => o.id === i))) return bildir(GADAGAN_MSG);
     else y.yok.add(i);
     tazele(); });
   ana.querySelectorAll("[data-gi]").forEach(b => b.onclick = () => {
-    if (dync) return bildir(DYNC_MSG);
+    if (dync) return bildir(dyncMsg(y.tarih));
     const i = b.dataset.gi;
     if (gadagan(gorunum.kurs, g.ogr.find(o => o.id === i))) return bildir(GADAGAN_MSG);
     if (y.gija.has(i)) { y.gija.delete(i); y.yok.add(i); } else { y.yok.delete(i); y.gija.add(i); }
     tazele(); });
-  ana.querySelectorAll("[data-ge]").forEach(b => b.onclick = () => { if (dync) return bildir(DYNC_MSG); y.yok.delete(b.dataset.ge); tazele(); });
+  ana.querySelectorAll("[data-ge]").forEach(b => b.onclick = () => { if (dync) return bildir(dyncMsg(y.tarih)); y.yok.delete(b.dataset.ge); tazele(); });
   const k = $("#kaydet");
   if (k) k.onclick = () => {
-    if (dync) return bildir(DYNC_MSG);
-    (db.kayit[g.id] = db.kayit[g.id] || {})[y.tarih] = { yok: [...y.yok], gija: [...y.gija] };
+    if (dync) return bildir(dyncMsg(y.tarih));
+    (db.kayit[g.id] = kayitAl(g.id))[y.tarih] = { yok: [...y.yok], gija: [...y.gija] };
     kaydetDb(); y.kayitli = true; ciz(); };
   $("#ogrAc").onclick = () => { ogrPanel = !ogrPanel; ciz(); };
   const ekleBtn = $("#ogrEkle");
@@ -1002,7 +1022,7 @@ function hasabatCiz() {
   const g = grup(), ana = $("#ana");
   $("#baslik").textContent = "Hasabat · " + g.ad;
   const ar = aralik(hasabatGun, hasabatOfs), bas = ar.bas, son = ar.son;
-  const kayitlar = db.kayit[g.id] || {};
+  const kayitlar = kayitAl(g.id);
   const tarihler = Object.keys(kayitlar).filter(t => t >= bas && t <= son);
   const sayac = {};
   g.ogr.forEach(o => sayac[o.id] = { yok: 0, gija: 0 });
@@ -1044,7 +1064,7 @@ function netijeCiz() {
     const n = norm(o.ad);
     if (!sozler.every(w => n.includes(w))) return;
     const yok = [], gija = [];
-    const kayitlar = db.kayit[g.id] || {};
+    const kayitlar = kayitAl(g.id);
     Object.keys(kayitlar).sort().reverse().forEach(t => {
       const r = normRec(kayitlar[t]);
       if (r.yok.includes(o.id)) yok.push(t);
@@ -1075,7 +1095,7 @@ function iyramazCiz() {
   const ar = aralik(hasabatGun, hasabatOfs), bas = ar.bas, son = ar.son;
   const gunler = new Set(), liste = [];
   KURSLAR.forEach(k => db.kurslar[k].forEach(g => {
-    const kayitlar = db.kayit[g.id] || {}, sayac = {};
+    const kayitlar = kayitAl(g.id), sayac = {};
     g.ogr.forEach(o => sayac[o.id] = { yok: 0, gija: 0 });
     Object.keys(kayitlar).filter(t => t >= bas && t <= son).forEach(t => {
       gunler.add(t); const r = normRec(kayitlar[t]);
@@ -1104,7 +1124,7 @@ function kursHasabatCiz() {
   const ar = aralik(hasabatGun, hasabatOfs), bas = ar.bas, son = ar.son;
   const gunler = new Set(), yokL = [], gijaL = [];
   db.kurslar[gorunum.kurs].forEach(g => {
-    const kayitlar = db.kayit[g.id] || {}, sayac = {};
+    const kayitlar = kayitAl(g.id), sayac = {};
     g.ogr.forEach(o => sayac[o.id] = { yok: 0, gija: 0 });
     Object.keys(kayitlar).filter(t => t >= bas && t <= son).forEach(t => {
       gunler.add(t); const r = normRec(kayitlar[t]);
