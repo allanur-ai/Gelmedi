@@ -288,12 +288,15 @@ const KURSLAR = ["1", "2", "3", "4", "M"];
 // ---------- Täzelikler penjiresi ----------
 // Her täze wersiýada WERSIYA_N 1 ulaldylýar we CHANGELOG-a täze setir goşulýar.
 // Köne wersiýadaky enjam täzelenenden soň ilkinji gezek açylanda, görmedik täzelikleri görkezýär.
-const WERSIYA_N = 42;
+const WERSIYA_N = 43;
 // Täzelikler penjiresi bolmadyk iň soňky wersiýa. Enjamda “görülen wersiýa” ýazgysy ýok bolsa (penjire ýok wersiýadan täzelenen),
 // şu nomerden soňky täzelikler görkezilýär. Meselem 31 bolsa: v32, v33 ... WERSIYA_N aralygynyň ählisi.
 const BASLANGYC_N = 31;
 const GORULEN = KEY + ":gorulen";
 const CHANGELOG = [
+  { n: 43, items: [
+    "Ätiýaçlyk indi telefona faýl edip saklanýar, Gaýtar bolsa şol faýldan ýükleýär."
+  ] },
   { n: 42, items: [
     "4 KURS-da aýratyn bellenen talyp üçin “Gelmedi” we “Gija galdy” belligi ýapyldy."
   ] },
@@ -601,9 +604,9 @@ function anaCiz() {
   };
   let panelHtml = "";
   if (panel === "yedek") panelHtml = `<div class="panel">${yedekGor ? '<textarea id="yedekMetin" rows="5" readonly></textarea>' : ""}
-    <div class="row" style="margin:0"><button class="primary" id="kopyala">Göçür</button><span class="muted" id="msg"></span></div>
+    <div class="row" style="margin:0"><button class="primary" id="faylSakla">💾 Faýl edip sakla</button><button id="kopyala">Göçür</button><span class="muted" id="msg"></span></div>
     <div class="row" style="margin:12px 0 0;flex-wrap:wrap"><button class="kicik" id="yilBtn">Täze okuw ýyly</button>${oncekiOku() ? '<button class="kicik" id="yilGeri">Öňki ýagdaýa gaýtar</button>' : ""}</div></div>`;
-  if (panel === "geri") panelHtml = `<div class="panel"><textarea id="geriMetin" rows="5" placeholder="Ätiýaçlyk tekstini goýuñ"></textarea>
+  if (panel === "geri") panelHtml = `<div class="panel"><div class="row" style="margin-top:0"><button class="primary" id="faylAc" style="width:100%;padding:12px">📂 Faýldan gaýtar</button></div><input type="file" id="faylSec" accept=".txt,.json,text/plain,application/json" hidden><textarea id="geriMetin" rows="5" placeholder="Ýa-da ätiýaçlyk tekstini şu ýere goýuñ"></textarea>
     <div class="row"><button class="primary" id="gaytarBtn">Gaýtar</button><span class="muted" id="msg"></span></div></div>`;
   const dkMetin = panel === "dekan" ? dekanRapor(dekanSecim) : "";
   const dkHref = "sms:" + dekanOku().replace(/[^\d+]/g, "") + (IOS ? "&" : "?") + "body=" + encodeURIComponent(dkMetin);
@@ -686,6 +689,19 @@ function anaCiz() {
   }
   if (panel === "yedek") {
     if (yedekGor) { const ta = $("#yedekMetin"); ta.value = yedekMetni(); ta.focus(); ta.select(); }
+    $("#faylSakla").onclick = async () => {
+      const at = "maliye-atiyaclyk-" + bugun() + ".txt", metin = yedekMetni();
+      const fayl = new File([metin], at, { type: "text/plain" });
+      // iPhone: paýlaşmak penjiresi açylýar → “Save to Files” (Faýllara ýatda sakla)
+      if (IOS && navigator.canShare && navigator.canShare({ files: [fayl] })) {
+        try { await navigator.share({ files: [fayl] }); msg("Taýýar"); return; }
+        catch (e) { if (e && e.name === "AbortError") return; }
+      }
+      const url = URL.createObjectURL(fayl), a = document.createElement("a");
+      a.href = url; a.download = at; document.body.appendChild(a); a.click(); a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 60000);
+      msg("Faýl ýüklendi: " + at);
+    };
     $("#kopyala").onclick = async () => {
       const metin = yedekMetni();
       try { await navigator.clipboard.writeText(metin); msg("Göçürildi"); return; } catch (e) {}
@@ -727,8 +743,8 @@ function anaCiz() {
     };
   }
   if (panel === "geri") {
-    $("#gaytarBtn").onclick = async () => {
-      let o; try { o = JSON.parse($("#geriMetin").value.trim()); } catch (e) {}
+    const gaytar = async metin => {
+      let o; try { o = JSON.parse(String(metin).replace(/^\uFEFF/, "").trim()); } catch (e) {}
       if (!o || o.app !== "maliye" || !o.kurslar) { msg("Ätiýaçlyk nädogry"); return; }
       if (!(await onayla("Häzirki toparlar we talyplar çalşyrylar. Dowam edýärsiňizmi?"))) return;
       const yeni = {};
@@ -742,6 +758,13 @@ function anaCiz() {
       KURSLAR.forEach(k => yeni[k].forEach(g => var_.add(g.id)));
       for (const gid in db.kayit) if (!var_.has(gid)) delete db.kayit[gid];
       kaydetDb(); panel = null; ciz(); bildir("Gaýtaryldy");
+    };
+    $("#gaytarBtn").onclick = () => gaytar($("#geriMetin").value);
+    $("#faylAc").onclick = () => $("#faylSec").click();
+    $("#faylSec").onchange = async e => {
+      const f = e.target.files[0]; if (!f) return;
+      e.target.value = "";
+      try { await gaytar(await f.text()); } catch (x) { msg("Faýly okap bolmady"); }
     };
   }
 }
