@@ -147,6 +147,16 @@
   .dkhint { font-size:13px; color:var(--muted); margin-top:10px; text-align:center; }
 button, a, input, label { touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
 button:active { transform: scale(.97); opacity: .8; }
+  .saat.kck { min-height:34px; padding:2px 4px; }
+  .saat.kck b { font-size:14px; letter-spacing:0; }
+  .saat.kck small { font-size:9px; }
+  #duyBtn { white-space:nowrap; font-size:12px; padding:4px 6px; font-weight:700; }
+  .dlg.duyd { max-width:420px; max-height:85vh; max-height:85dvh; display:flex; flex-direction:column; }
+  .duyl { overflow:auto; -webkit-overflow-scrolling:touch; }
+  .duyk { border:1px solid var(--bad); background:var(--bad-bg); border-radius:10px; padding:12px; margin:0 0 10px; }
+  .duyk p { margin:0 0 8px; color:var(--fg); line-height:1.5; }
+  .duyk .muted { margin:0 0 10px; }
+  .duyk button { width:100%; padding:11px; font-weight:700; }
 </style>
 </head>
 <body>
@@ -290,12 +300,16 @@ const KURSLAR = ["1", "2", "3", "4", "M"];
 // ---------- Täzelikler penjiresi ----------
 // Her täze wersiýada WERSIYA_N 1 ulaldylýar we CHANGELOG-a täze setir goşulýar.
 // Köne wersiýadaky enjam täzelenenden soň ilkinji gezek açylanda, görmedik täzelikleri görkezýär.
-const WERSIYA_N = 47;
+const WERSIYA_N = 48;
 // Täzelikler penjiresi bolmadyk iň soňky wersiýa. Enjamda “görülen wersiýa” ýazgysy ýok bolsa (penjire ýok wersiýadan täzelenen),
 // şu nomerden soňky täzelikler görkezilýär. Meselem 31 bolsa: v32, v33 ... WERSIYA_N aralygynyň ählisi.
 const BASLANGYC_N = 31;
 const GORULEN = KEY + ":gorulen";
 const CHANGELOG = [
+  { n: 48, items: [
+    "Duýduryş: takwim aýynyň içinde (aýyň 1-inden soňky güne çenli) 5 gezek Gelmedi ýa-da 5 gezek Gija galan talyp bolsa, baş sahypada ⚠️ Duýduryş düwmesi çykýar (sagat kiçelip ýanyna goýulýar).",
+    "Her talybyň ýanynda “Düşündiriş işi geçirildi” düwmesi bar: basanyňyzda talyp sanawdan aýrylýar. Aý täzelenende sanaw noldan başlaýar. Duýduryş galmasa düwme ýitýär, sagat öňki ýagdaýyna gaýdýar."
+  ] },
   { n: 47, items: [
     "Kurs kartyny basyp saklap, Irdenki ýa-da Öýlänki Kurs saýlap bolýar.",
     "Dekana hasabat: Irdenki, Öýlänki we Umumy hasabat.",
@@ -354,6 +368,7 @@ function yukle() {
   if (!d.kayit) d.kayit = {};
   if (!d.bayram) d.bayram = {};
   if (!d.wagt) d.wagt = {};
+  if (!d.dyd || typeof d.dyd !== "object") d.dyd = {};
   if (!Array.isArray(d.careler)) d.careler = [];
   eskiSil(d);
   return d;
@@ -547,7 +562,7 @@ function ciz() {
 
 /* ---------- Ana ekran ---------- */
 function yedekMetni() {
-  return JSON.stringify({ app: "maliye", v: 1, kurslar: db.kurslar, bayram: db.bayram, wagt: db.wagt });
+  return JSON.stringify({ app: "maliye", v: 1, kurslar: db.kurslar, bayram: db.bayram, wagt: db.wagt, dyd: db.dyd });
 }
 /* ---------- Fakultet boýunça gelmedik / gija galan dinamikasy (çyzykly grafik) ---------- */
 function fakGraf(n, ofs) {
@@ -665,8 +680,9 @@ function anaCiz() {
       ? `<textarea id="dkMetin" rows="7" readonly>${esc(dkMetin)}</textarea>
     <div class="row" style="margin:8px 0 0"><a href="${esc(dkHref)}" id="dkSms" style="flex:1;text-align:center;text-decoration:none;padding:12px;border-radius:8px;background:var(--accent);color:var(--accent-fg);font-weight:600">SMS iber</a><button id="dkKop" style="flex:1;padding:12px;font-weight:600">Göçür</button></div>`
       : `<div class="muted" style="text-align:center;padding:10px 0">${dekanSecim === "yok" ? "Gelmedik" : "Gija galan"} ýok</div>`}</div></div>` : "";
+  const duyL = duyList(); saatKicik = duyL.length > 0;
   ana.innerHTML = `<div class="home">
-    <div class="ust">${grafKartHtml()}<div class="ustbtn"><button class="kicik bad" id="iyBtn">Fakultetiñ iñ Ýaramazy</button><div class="r2"><button class="kicik" id="yedekBtn">Ätiýaçlyk</button><button class="kicik" id="geriBtn">Gaýtar</button></div>${saatHtml()}</div></div>
+    <div class="ust">${grafKartHtml()}<div class="ustbtn"><button class="kicik bad" id="iyBtn">Fakultetiñ iñ Ýaramazy</button><div class="r2"><button class="kicik" id="yedekBtn">Ätiýaçlyk</button><button class="kicik" id="geriBtn">Gaýtar</button></div>${duyL.length ? `<div class="r2">${saatHtml()}<button class="kicik bad" id="duyBtn">⚠️ Duýduryş (${duyL.length})</button></div>` : saatHtml()}</div></div>
     ${grafPanelHtml()}
     ${panelHtml}
     <button class="gozleg" id="gozBtn">🔍 Gözleg</button>
@@ -725,6 +741,7 @@ function anaCiz() {
   const msg = t => { const m = $("#msg"); if (m) m.textContent = t; };
   $("#careBtn").onclick = () => git({ sayfa: "careler" });
   saatBasla();
+  const duyB = $("#duyBtn"); if (duyB) duyB.onclick = duyAc;
   $("#dekanBtn").onclick = () => { panel = panel === "dekan" ? null : "dekan"; dekanSecim = "yok"; ciz(); };
   if (panel === "dekan") {
     const no = $("#dekanNo"), sms = $("#dkSms");
@@ -819,6 +836,7 @@ function anaCiz() {
       db.kurslar = yeni;
       if (o.bayram) db.bayram = o.bayram;
       if (o.wagt) db.wagt = o.wagt;
+      if (o.dyd && typeof o.dyd === "object") db.dyd = o.dyd;
       const var_ = new Set();
       KURSLAR.forEach(k => yeni[k].forEach(g => var_.add(g.id)));
       for (const gid in db.kayit) if (!var_.has(gid)) delete db.kayit[gid];
@@ -927,17 +945,57 @@ function toplamAdlar(metin, g, extras, atla) {
   return { items, bekleyen: items.filter(x => x.dup && !x.ok && !x.atla).length, atlanan: items.filter(x => x.atla).length };
 }
 
+/* ---------- Duýduryş: şol aýyň içinde 5 gezek Gelmedi / Gija galdy ---------- */
+const DUY_N = 5; // sanalýan döwür: häzirki takwim aýy (aýyň 1-i … şu gün); aý täzelenende sanaw nollanýar
+const duyTg = t => t.slice(8) + "." + t.slice(5, 7) + "." + t.slice(0, 4);
+function duyList() {
+  const bas = bugun().slice(0, 8) + "01", son = bugun(), cik = [], dyd = db.dyd || {};
+  KURSLAR.forEach(k => db.kurslar[k].forEach(g => {
+    const kay = kayitAl(g.id), tl = Object.keys(kay).filter(t => t >= bas && t <= son).sort();
+    g.ogr.forEach(o => {
+      const rs = dyd[o.id] || "", yok = [], gija = [];
+      tl.forEach(t => {
+        if (t <= rs) return; // “Düşündiriş işi geçirildi” basylandan soňky ýazgylar sanalýar
+        const n = normRec(kay[t]);
+        if (n.yok.includes(o.id)) yok.push(t); else if (n.gija.includes(o.id)) gija.push(t);
+      });
+      const m = [];
+      if (gija.length >= DUY_N) m.push({ tur: "gija galdy", t: gija });
+      if (yok.length >= DUY_N) m.push({ tur: "gelmedi", t: yok });
+      if (m.length) cik.push({ oid: o.id, ad: o.ad, k, topar: g.ad, m });
+    });
+  }));
+  return cik;
+}
+function duyAc() {
+  const eski = document.getElementById("duyOv"); if (eski) eski.remove();
+  const L = duyList(); if (!L.length) return;
+  const ov = document.createElement("div"); ov.className = "ov"; ov.id = "duyOv";
+  const kursE = k => k === "M" ? "MAGISTR" : k + " Kurs";
+  ov.innerHTML = `<div class="dlg duyd" role="dialog" aria-modal="true"><div class="row" style="justify-content:space-between;margin:0 0 10px"><b>⚠️ Duýduryş (${L.length})</b><button class="kicik" data-x="1" aria-label="Ýap">✕</button></div><div class="duyl">${L.map(x => `<div class="duyk">${x.m.map(z =>
+    `<p><b>${esc(x.ad)}</b> ${kursE(x.k)} ${esc(x.topar)} toparyñ talyby ${duyTg(z.t[0])} - ${duyTg(z.t[z.t.length - 1])} seneler aralygynda ${z.t.length} gezek ${z.tur} şeýle ýagdaýyñ yzgiderli gaýtalanmagy beýleki talyplar üçin erbet görelde bolýar</p><div class="muted">Seneler (${z.tur}): ${z.t.map(t => t.slice(8) + "." + t.slice(5, 7)).join(", ")}</div>`).join("")}<button class="primary" data-dy="${esc(x.oid)}">Düşündiriş işi geçirildi</button></div>`).join("")}</div></div>`;
+  ov.onclick = e => { if (e.target === ov || e.target.dataset.x) ov.remove(); };
+  ov.querySelectorAll("[data-dy]").forEach(b => b.onclick = () => {
+    if (!db.dyd) db.dyd = {};
+    db.dyd[b.dataset.dy] = bugun(); kaydetDb();
+    const sc = window.scrollY; ciz(); window.scrollTo(0, sc);
+    if (duyList().length) duyAc(); else ov.remove();
+  });
+  document.body.appendChild(ov);
+}
+
 /* ---------- Ana sahypada janly sene we wagt ---------- */
 const HAFTA = ["Ýekşenbe", "Duşenbe", "Sişenbe", "Çarşenbe", "Penşenbe", "Anna", "Şenbe"];
+let saatKicik = false; // Duýduryş bar wagty sagat kiçelýär
 function saatMetin() {
-  const d = new Date(), z = n => String(n).padStart(2, "0");
-  return { s: z(d.getHours()) + ":" + z(d.getMinutes()) + ":" + z(d.getSeconds()), t: HAFTA[d.getDay()] + " · " + z(d.getDate()) + "." + z(d.getMonth() + 1) + "." + d.getFullYear() };
+  const d = new Date(), z = n => String(n).padStart(2, "0"), sene = z(d.getDate()) + "." + z(d.getMonth() + 1) + "." + d.getFullYear();
+  return { s: z(d.getHours()) + ":" + z(d.getMinutes()) + ":" + z(d.getSeconds()), t: saatKicik ? sene : HAFTA[d.getDay()] + " · " + sene };
 }
 const bayramPanel = () => !bayramAc ? "" : `<div class="panel" role="dialog" aria-label="Baýramçylyk günleri" style="position:absolute;right:0;top:0;z-index:20;width:min(290px,86vw);margin:0;text-align:left;box-shadow:0 10px 30px rgba(0,0,0,.35)">
   <div class="row" style="margin-top:0;justify-content:space-between"><b>🎉 Baýramçylyk</b><button class="kicik" id="bayramYap" aria-label="Ýap">✕</button></div>
   <div class="row"><input type="date" id="bayramGun" value="${anaGun}" min="${sinir()}" style="min-width:0;flex:1"><button class="primary" id="bayramGos">Goş</button></div>
   <div style="max-height:220px;overflow:auto">${Object.keys(db.bayram).sort().reverse().slice(0, bayramHepsi ? undefined : 3).map(t => `<div class="row"><span style="flex:1">${tgoster(t)}</span><button class="kicik" data-bsil="${t}" aria-label="Poz">✕</button></div>`).join("") || '<div class="muted">Baýramçylyk güni goşulmady</div>'}</div>${Object.keys(db.bayram).length > 3 ? `<button class="kicik" id="bayramHem" style="width:100%" aria-expanded="${bayramHepsi}">${bayramHepsi ? "🔺 Gizle" : "🔻 Hemmesi (" + Object.keys(db.bayram).length + ")"}</button>` : ""}</div>`;
-const saatHtml = () => { const m = saatMetin(); return `<div style="position:relative;flex:1;display:flex"><button type="button" class="saat" id="bayramBtn" aria-label="Häzirki wagt · Baýramçylyk günleri" aria-expanded="${bayramAc}" style="color:inherit;font:inherit;line-height:1.2"><b id="saatS">${m.s}</b><small id="saatT">${m.t}</small></button>${bayramPanel()}</div>`; };
+const saatHtml = () => { const m = saatMetin(); return `<div style="position:relative;flex:1;display:flex"><button type="button" class="saat${saatKicik ? " kck" : ""}" id="bayramBtn" aria-label="Häzirki wagt · Baýramçylyk günleri" aria-expanded="${bayramAc}" style="color:inherit;font:inherit;line-height:1.2"><b id="saatS">${m.s}</b><small id="saatT">${m.t}</small></button>${bayramPanel()}</div>`; };
 let saatTimer = null;
 function saatBasla() {
   clearInterval(saatTimer);
