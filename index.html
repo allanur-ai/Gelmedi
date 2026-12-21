@@ -288,12 +288,15 @@ const KURSLAR = ["1", "2", "3", "4", "M"];
 // ---------- Täzelikler penjiresi ----------
 // Her täze wersiýada WERSIYA_N 1 ulaldylýar we CHANGELOG-a täze setir goşulýar.
 // Köne wersiýadaky enjam täzelenenden soň ilkinji gezek açylanda, görmedik täzelikleri görkezýär.
-const WERSIYA_N = 41;
+const WERSIYA_N = 42;
 // Täzelikler penjiresi bolmadyk iň soňky wersiýa. Enjamda “görülen wersiýa” ýazgysy ýok bolsa (penjire ýok wersiýadan täzelenen),
 // şu nomerden soňky täzelikler görkezilýär. Meselem 31 bolsa: v32, v33 ... WERSIYA_N aralygynyň ählisi.
 const BASLANGYC_N = 31;
 const GORULEN = KEY + ":gorulen";
 const CHANGELOG = [
+  { n: 42, items: [
+    "4 KURS-da aýratyn bellenen talyp üçin “Gelmedi” we “Gija galdy” belligi ýapyldy."
+  ] },
   { n: 41, items: [
     "Baş sahypanyň ýokarsyndaky kiçi grafik indi açylmadan hepdelik däl-de, saklanan ähli ýazgylaryň ýyllyk maglumatyny görkezýär."
   ] },
@@ -394,6 +397,11 @@ const id = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 6
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[c]));
 const grup = () => db.kurslar[gorunum.kurs].find(g => g.id === gorunum.grup);
 const $ = s => document.querySelector(s);
+// 4 KURS-da “Gelmedi” / “Gija galdy” bellenip bilinmeýän talyplar
+const GADAGAN = ["allanur ymamberdiyew"];
+const GADAGAN_MSG = "Bu talyp Gelmedi ýa-da Gija galdy almaga mynasyp däl";
+const atNorm = s => String(s).toLowerCase().replace(/ý/g, "y").trim().replace(/\s+/g, " ");
+const gadagan = (kurs, o) => kurs === "4" && !!o && GADAGAN.some(a => (atNorm(o.ad) + " ").startsWith(a + " "));
 
 // Sayfanın içinde onay/bildiri penceresi (confirm ve alert bazı görüntüleyicilerde çıkmaz)
 function dialog(mesaj, dugmeler, dikey) {
@@ -639,6 +647,7 @@ function anaCiz() {
   ana.querySelectorAll("[data-hg]").forEach(b => b.onclick = () => {
     if (dyncGun(anaGun)) return bildir(DYNC_MSG);
     const gid = b.dataset.hg, oid = b.dataset.ho, gk = db.kayit[gid];
+    if (gadagan("4", (db.kurslar["4"].find(g => g.id === gid) || { ogr: [] }).ogr.find(o => o.id === oid))) return bildir(GADAGAN_MSG);
     if (!gk || !gk[anaGun]) return;
     const n = normRec(gk[anaGun]);
     gk[anaGun] = { yok: n.yok.filter(i => i !== oid), gija: n.gija.includes(oid) ? n.gija : [...n.gija, oid] };
@@ -904,11 +913,14 @@ function grupCiz() {
   ana.querySelectorAll("[data-o]").forEach(b => b.onclick = () => {
     if (dync) return bildir(DYNC_MSG);
     const i = b.dataset.o;
-    if (y.yok.has(i) || y.gija.has(i)) { y.yok.delete(i); y.gija.delete(i); } else y.yok.add(i);
+    if (y.yok.has(i) || y.gija.has(i)) { y.yok.delete(i); y.gija.delete(i); }
+    else if (gadagan(gorunum.kurs, g.ogr.find(o => o.id === i))) return bildir(GADAGAN_MSG);
+    else y.yok.add(i);
     tazele(); });
   ana.querySelectorAll("[data-gi]").forEach(b => b.onclick = () => {
     if (dync) return bildir(DYNC_MSG);
     const i = b.dataset.gi;
+    if (gadagan(gorunum.kurs, g.ogr.find(o => o.id === i))) return bildir(GADAGAN_MSG);
     if (y.gija.has(i)) { y.gija.delete(i); y.yok.add(i); } else { y.yok.delete(i); y.gija.add(i); }
     tazele(); });
   ana.querySelectorAll("[data-ge]").forEach(b => b.onclick = () => { if (dync) return bildir(DYNC_MSG); y.yok.delete(b.dataset.ge); tazele(); });
@@ -1262,7 +1274,9 @@ function careCiz() {
     const i = b.dataset.tg; if (careAcik.has(i)) careAcik.delete(i); else careAcik.add(i); tazele(); });
   ana.querySelectorAll("[data-o]").forEach(b => b.onclick = () => {
     const g = c.toparlar.find(x => x.id === b.dataset.g), t = tas(g), i = b.dataset.o;
-    if (t.yok.has(i) || t.seb.has(i) || t.bos.has(i)) { t.yok.delete(i); t.seb.delete(i); t.bos.delete(i); } else t.yok.add(i);
+    if (t.yok.has(i) || t.seb.has(i) || t.bos.has(i)) { t.yok.delete(i); t.seb.delete(i); t.bos.delete(i); }
+    else if (gadagan(g.kurs, g.ogr.find(o => o.id === i))) return bildir(GADAGAN_MSG);
+    else t.yok.add(i);
     t.kirli = true; tazele(); });
   ana.querySelectorAll("[data-sb]").forEach(b => b.onclick = () => {
     const g = c.toparlar.find(x => x.id === b.dataset.g), t = tas(g), i = b.dataset.sb;
