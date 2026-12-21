@@ -289,6 +289,9 @@ const KURSLAR = ["1", "2", "3", "4", "M"];
 // Her täze wersiýada WERSIYA_N 1 ulaldylýar we CHANGELOG-a täze setir goşulýar.
 // Köne wersiýadaky enjam täzelenenden soň ilkinji gezek açylanda, görmedik täzelikleri görkezýär.
 const WERSIYA_N = 38;
+// Täzelikler penjiresi bolmadyk iň soňky wersiýa. Enjamda “görülen wersiýa” ýazgysy ýok bolsa (penjire ýok wersiýadan täzelenen),
+// şu nomerden soňky täzelikler görkezilýär. Meselem 31 bolsa: v32, v33 ... WERSIYA_N aralygynyň ählisi.
+const BASLANGYC_N = 31;
 const GORULEN = KEY + ":gorulen";
 const CHANGELOG = [
   { n: 38, items: [
@@ -1295,7 +1298,8 @@ function tazelikGoster() {
   if (gor >= WERSIYA_N) return;
   const maglumat = KURSLAR.some(k => db.kurslar[k].length) || (db.careler && db.careler.length);
   if (!gor && !maglumat) { sakla(); return; } // täze enjam: näme täzelik bolsun, ýok
-  const yeni = CHANGELOG.filter(e => e.n > gor).sort((a, b) => b.n - a.n);
+  if (!gor) gor = BASLANGYC_N; // köne enjam, ýazgy ýok: BASLANGYC_N-den soňky täzelikler
+  const yeni = CHANGELOG.filter(e => e.n > gor).sort((a, b) => a.n - b.n);
   if (!yeni.length) { sakla(); return; }
   const ov = document.createElement("div"); ov.className = "ov";
   ov.innerHTML = `<div class="dlg" role="dialog" aria-modal="true" style="max-height:80vh;display:flex;flex-direction:column">
