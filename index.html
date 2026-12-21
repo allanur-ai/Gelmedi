@@ -288,12 +288,19 @@ const KURSLAR = ["1", "2", "3", "4", "M"];
 // ---------- Täzelikler penjiresi ----------
 // Her täze wersiýada WERSIYA_N 1 ulaldylýar we CHANGELOG-a täze setir goşulýar.
 // Köne wersiýadaky enjam täzelenenden soň ilkinji gezek açylanda, görmedik täzelikleri görkezýär.
-const WERSIYA_N = 39;
+const WERSIYA_N = 41;
 // Täzelikler penjiresi bolmadyk iň soňky wersiýa. Enjamda “görülen wersiýa” ýazgysy ýok bolsa (penjire ýok wersiýadan täzelenen),
 // şu nomerden soňky täzelikler görkezilýär. Meselem 31 bolsa: v32, v33 ... WERSIYA_N aralygynyň ählisi.
 const BASLANGYC_N = 31;
 const GORULEN = KEY + ":gorulen";
 const CHANGELOG = [
+  { n: 41, items: [
+    "Baş sahypanyň ýokarsyndaky kiçi grafik indi açylmadan hepdelik däl-de, saklanan ähli ýazgylaryň ýyllyk maglumatyny görkezýär."
+  ] },
+  { n: 40, items: [
+    "Grafigi açanyňyzda saklanan ähli wagtyň ortalamasy (günde gelmedik we gija galan sany) görkezilýär.",
+    "Grafigiň aşagyndaky seneler biri-birine ýapyşmaz ýaly düzedildi."
+  ] },
   { n: 39, items: [
     "Baş sahypada “Gelmedikler” sanawynda her talybyň ýanynda 🕒 “Gija galdy” düwmesi goşuldy: basanyňyzda talyp aşakdaky “Gija galanlar” bölegine geçýär.",
     "Täzelikler penjiresi düzedildi: her täze wersiýada diňe bir gezek çykýar we görmedik ähli täzelikleri tertip bilen görkezýär."
@@ -313,7 +320,7 @@ let careTaslak = {}, careAcik = new Set(), careTaslakId = null, careDekan = fals
 let careGoz = false, careGozMetin = "";
 let careAc = false, careForm = { ad: "", sec: new Set() };
 let anaGun = bugun(), acik = { yok: false, gija: false }, kursHepsi = { yok: false, gija: false };
-let grafAc = false, grafGun = 7, grafOfs = 0;
+let grafAc = false, grafGun = 365, grafOfs = 0; // panel ýapyk başlaýar; ýokardaky kiçi kart hemişe ýyllyk
 let gunAc = false, gunAy = ""; // topar sahypasynda: aýlyk ýazgylar paneli
 
 function yukle() {
@@ -513,6 +520,7 @@ function grafTrend(d, a) {
   if (b < e * 0.9 - 0.3) return { cls: "ok", ok: "↓", txt: "azalýar", e: yuvar(e), b: yuvar(b) };
   return { cls: "muted", ok: "→", txt: "üýtgemeýär", e: yuvar(e), b: yuvar(b) };
 }
+function ort1(d, a) { return (Math.round(d.reduce((s, x) => s + x[a], 0) / d.length * 10) / 10).toString(); }
 function grafSvg(d, buyuk) {
   const W = buyuk ? 320 : 120, H = buyuk ? 150 : 40;
   const pl = buyuk ? 26 : 3, pr = buyuk ? 8 : 3, pt = buyuk ? 10 : 4, pb = buyuk ? 20 : 4;
@@ -531,7 +539,7 @@ function grafSvg(d, buyuk) {
     const ML = 7, step = d.length <= ML ? 1 : Math.ceil((d.length - 1) / (ML - 1)), idx = [];
     for (let i = 0; i < d.length; i += step) idx.push(i);
     if (idx[idx.length - 1] !== d.length - 1) {
-      if (d.length - 1 - idx[idx.length - 1] < step / 2) idx[idx.length - 1] = d.length - 1; else idx.push(d.length - 1);
+      if (d.length - 1 - idx[idx.length - 1] <= step / 2) idx[idx.length - 1] = d.length - 1; else idx.push(d.length - 1);
     }
     idx.forEach((i, j) => s += `<text class="gtxt" x="${X(i).toFixed(1)}" y="${H - 5}" text-anchor="${j === 0 && idx.length > 1 ? "start" : j === idx.length - 1 && idx.length > 1 ? "end" : "middle"}">${gd(d[i].t)}</text>`);
   }
@@ -544,7 +552,7 @@ function grafSvg(d, buyuk) {
   return s + "</svg>";
 }
 function grafKartHtml() {
-  const d = fakGraf(grafGun, grafOfs), tr = grafTrend(d, "yok");
+  const d = fakGraf(365, 0), tr = grafTrend(d, "yok");
   const sag = tr ? `<span class="${tr.cls}">${tr.ok} ${tr.txt}</span>` : '<span class="muted">—</span>';
   return `<button class="grafkart" id="grafKart" aria-expanded="${grafAc}" aria-label="Fakultet grafigi">
     <span class="gb"><span><span class="bad">Gelmedi</span> · <span class="lt">Gija</span></span>${sag}</span>
@@ -557,7 +565,8 @@ function grafPanelHtml() {
     <div class="tabs" style="margin-top:0"><button data-gg="7" class="${grafGun === 7 ? "on" : ""}">Hepdelik</button><button data-gg="30" class="${grafGun === 30 ? "on" : ""}">Aýlyk</button><button data-gg="365" class="${grafGun === 365 ? "on" : ""}">Ýyllyk</button></div>
     ${aralikBarHtml(grafGun, grafOfs, "data-gar")}
     ${d.length ? grafSvg(d, true) + `<div class="gsat"><span class="bad">● Gelmedikler</span>: ${tg(grafTrend(d, "yok"))}</div>
-    <div class="gsat"><span class="lt">● Gija galanlar</span>: ${tg(grafTrend(d, "gija"))}</div>` : '<p class="muted" style="text-align:center">Bu aralykda ýazgy ýok</p>'}
+    <div class="gsat"><span class="lt">● Gija galanlar</span>: ${tg(grafTrend(d, "gija"))}</div>
+    <div class="gsat" style="margin-top:12px;padding-top:10px;border-top:1px solid var(--line)"><b>${grafGun === 365 ? "Saklanan ähli wagtyň ortalamasy" : "Bu aralygyň ortalamasy"}</b> <span class="muted">(günde)</span><br><span class="bad">● Gelmedik ${ort1(d, "yok")}</span> · <span class="lt">● Gija ${ort1(d, "gija")}</span></div>` : '<p class="muted" style="text-align:center">Bu aralykda ýazgy ýok</p>'}
     <div class="muted" style="margin-top:8px;font-size:12px">Fakultet boýunça jemi (1–4 KURS + MAGISTR) · Bellige alynan günler: ${d.length}</div></div>`;
 }
 
