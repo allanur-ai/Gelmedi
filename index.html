@@ -1509,6 +1509,55 @@ function tazelikGoster() {
 }
 
 $("#geri").onclick = () => git(gorunum.sayfa === "grup" || gorunum.sayfa === "hasabat" || gorunum.sayfa === "kurshasabat" ? { sayfa: "kurs", kurs: gorunum.kurs } : gorunum.sayfa === "care" ? { sayfa: "careler" } : { sayfa: "ana" });
+/* ---------- Gapdala süýşürip yza gaýtmak: sahypa barmak bilen bile süýşýär ---------- */
+(() => {
+  let x0 = null, y0 = 0, t0 = 0, dx = 0, cekyar = false, mesgul = false;
+  const ana = $("#ana"), W = () => window.innerWidth, gecis = "transform .28s cubic-bezier(.22,.8,.3,1)";
+  const gecme = el => {
+    if (el.closest("input, textarea, select, .ov, #kilit")) return true;
+    for (; el && el !== document.body; el = el.parentElement)
+      if (el.scrollWidth > el.clientWidth + 1 && /auto|scroll/.test(getComputedStyle(el).overflowX)) return true;
+    return false;
+  };
+  const arassala = () => { ana.style.transition = ana.style.transform = ana.style.boxShadow = ana.style.background = ana.style.minHeight = ""; document.body.style.overflowX = ""; };
+  const yzyna = () => { ana.style.transition = gecis; ana.style.transform = "translateX(0)"; setTimeout(arassala, 290); };
+  document.addEventListener("touchstart", e => {
+    x0 = null; cekyar = false;
+    if (mesgul || e.touches.length !== 1 || $("#geri").hidden || document.querySelector(".ov, #kilit") || gecme(e.target)) return;
+    x0 = e.touches[0].clientX; y0 = e.touches[0].clientY; t0 = Date.now(); dx = 0;
+  }, { passive: true });
+  document.addEventListener("touchmove", e => {
+    if (x0 === null) return;
+    const x = e.touches[0].clientX - x0, y = Math.abs(e.touches[0].clientY - y0);
+    if (!cekyar) {
+      if (y > 10 && y > x) { x0 = null; return; } // dik aýlamak
+      if (x < 10 || x < y * 1.5) return;
+      cekyar = true; document.body.style.overflowX = "hidden";
+      ana.style.background = "var(--bg)"; ana.style.minHeight = "100vh"; ana.style.boxShadow = "-8px 0 24px rgba(0,0,0,.3)";
+    }
+    e.preventDefault();
+    dx = Math.max(0, x); ana.style.transform = `translateX(${dx}px)`;
+  }, { passive: false });
+  document.addEventListener("touchend", e => {
+    if (x0 === null || !cekyar) { x0 = null; return; }
+    x0 = null; e.preventDefault();
+    if (!(dx > W() * 0.35 || (dx > 60 && Date.now() - t0 < 300))) return yzyna();
+    mesgul = true;
+    // köne sahypanyň nusgasy saga süýşüp gidýär, öňki sahypa aşagyndan çykýar
+    const top = ana.getBoundingClientRect().top, nusga = ana.cloneNode(true);
+    nusga.removeAttribute("id");
+    nusga.querySelectorAll("[id]").forEach(n => n.removeAttribute("id"));
+    Object.assign(nusga.style, { position: "fixed", left: ana.offsetLeft + "px", top: top + "px", width: ana.offsetWidth + "px", margin: "0", zIndex: "1", pointerEvents: "none" });
+    arassala(); $("#geri").click();
+    document.body.appendChild(nusga); document.body.style.overflowX = "hidden";
+    ana.style.transform = "translateX(-30%)";
+    void ana.offsetWidth;
+    ana.style.transition = nusga.style.transition = gecis;
+    ana.style.transform = "translateX(0)"; nusga.style.transform = `translateX(${W()}px)`;
+    setTimeout(() => { nusga.remove(); arassala(); mesgul = false; }, 300);
+  });
+  document.addEventListener("touchcancel", () => { if (cekyar) yzyna(); x0 = null; cekyar = false; });
+})();
 wagtSayla();
 ciz();
 tazelikGoster();
