@@ -1564,6 +1564,19 @@ $("#geri").onclick = () => git(gorunum.sayfa === "grup" || gorunum.sayfa === "ha
 wagtSayla();
 ciz();
 tazelikGoster();
+howpsuzlykDuydurys();
+/* ---------- Bir gezeklik duýduryş: her enjamda diňe bir gezek ---------- */
+function howpsuzlykDuydurys() {
+  const K = KEY + ":duydurys-pozmaly-dal";
+  try { if (localStorage.getItem(K)) return; } catch (e) {}
+  const ov = document.createElement("div"); ov.className = "ov";
+  ov.innerHTML = `<div class="dlg" role="alertdialog" aria-modal="true">
+    <h2 style="margin:0 0 10px;font-size:20px;text-align:center">DUÝDURUŞ⚠️</h2>
+    <p style="line-height:1.5;text-align:center">Maglumatlaryñ howpsuzlygy üçin ekrandaky programmany pozmazlygyñyzy duýdurýarys !!!</p>
+    <div class="row" style="justify-content:center;margin:14px 0 0"><button class="primary">Düşündim</button></div></div>`;
+  document.body.appendChild(ov);
+  ov.querySelector("button").onclick = () => { try { localStorage.setItem(K, "1"); } catch (e) {} ov.remove(); };
+}
 if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
 if ("serviceWorker" in navigator) { const swBagla = () => navigator.serviceWorker.register("sw.js").catch(() => {}); if (document.readyState === "complete") swBagla(); else window.addEventListener("load", swBagla); }
 </script>
